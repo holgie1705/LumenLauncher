@@ -7,6 +7,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -209,6 +210,10 @@ fun SpatialHeader(
     val ctx = LocalContext.current
     val now by produceState(LocalDateTime.now()) { while (true) { value = LocalDateTime.now(); delay(10_000) } }
     val is24 = prefs.is24(ctx)
+    if (tabletMode) {
+        TabletHeader(now, is24, prefs, status, weather, sleepUntil, hasUpdate, onRadio, onSearch, onTimer, onQuick, onSettings, onRestart)
+        return
+    }
     Row(Modifier.fillMaxWidth().padding(start = 40.dp, end = 40.dp, top = 6.dp), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
@@ -326,7 +331,7 @@ fun SpatialSettingsShell(
                 .animateContentSize(),
         ) {
             if (page != null) {
-                Column(Modifier.width(430.dp).fillMaxHeight().padding(top = 26.dp)) {
+                Column(Modifier.width(dlgW(430)).fillMaxHeight().padding(top = 26.dp)) {
                     Text(t("EINSTELLUNGEN", "SETTINGS"), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp, color = NeoCyan, modifier = Modifier.padding(start = 26.dp))
                     Text(title, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1, modifier = Modifier.padding(start = 26.dp, top = 2.dp, bottom = 10.dp))
                     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 14.dp), content = items)
@@ -457,5 +462,46 @@ fun SpatialRadioTile(station: Station?, w: Dp, h: Dp, modifier: Modifier, c: Lay
                 Brush.linearGradient(0f to Color.White.copy(alpha = 0.18f), 0.45f to Color.White.copy(alpha = 0.03f), 1f to Color.Black.copy(alpha = 0.22f)),
             ),
         )
+    }
+}
+
+/** Hochformat-Kopfzeile fürs Tablet: Uhr und Datum oben, Knöpfe seitlich wischbar, darunter Status. */
+@Composable
+private fun TabletHeader(
+    now: LocalDateTime, is24: Boolean, prefs: Prefs, status: State<StatusInfo?>, weather: State<WeatherInfo?>, sleepUntil: State<Long>,
+    hasUpdate: Boolean, onRadio: () -> Unit, onSearch: () -> Unit, onTimer: () -> Unit, onQuick: () -> Unit,
+    onSettings: () -> Unit, onRestart: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            now.format(DateTimeFormatter.ofPattern(if (is24) "HH:mm" else "h:mm")),
+            fontSize = 52.sp, fontWeight = FontWeight.W200, letterSpacing = (-2).sp, color = Color.White,
+        )
+        val w = weather.value
+        val date = now.format(DateTimeFormatter.ofPattern(t("EEEE · d. MMMM", "EEEE · MMMM d"), Lang.locale))
+        val wx = if (prefs.weather > 0 && w != null) " · ${w.temp}° " + weatherText(w.code) else ""
+        Text((date + wx).uppercase(Lang.locale), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp, color = Color.White.copy(alpha = 0.8f), maxLines = 1)
+        Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (prefs.radioOn) GlassButton(LineIco.RADIO, "Radio", onClick = onRadio)
+            GlassButton(LineIco.SEARCH, t("Suche", "Search"), onClick = onSearch)
+            GlassButton(LineIco.TIMER, "Timer", onClick = onTimer)
+            GlassButton(LineIco.GRID, t("Schnellmenü", "Quick menu"), onClick = onQuick)
+            GlassButton(LineIco.SETTINGS, t("Einstellungen", "Settings"), dot = hasUpdate, onClick = onSettings)
+            if (prefs.restartBtn) GlassButton(LineIco.RESTART, t("Neustart", "Restart"), onClick = onRestart)
+        }
+        val s = status.value
+        val left = ((sleepUntil.value - System.currentTimeMillis()) / 60_000L).toInt()
+        if ((prefs.showStatus && s != null) || (sleepUntil.value > 0 && left >= 0)) Row(
+            Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).height(34.dp).clip(RoundedCornerShape(17.dp)).background(Color(0x73060810))
+                .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(17.dp)).padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            if (prefs.showStatus && s != null) {
+                StatusDot(if (s.net == "Offline") Color(0xFFFF6B6B) else Color.White, if (s.net == "WLAN") t("WLAN", "Wi-Fi") else s.net)
+                StatusDot(if (s.vpn) Color(0xFF6DFFB5) else Color.White.copy(alpha = 0.4f), if (s.vpn) "VPN" else t("kein VPN", "no VPN"))
+                Text("RAM ${100 - s.ramFreePct} %", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.9f))
+            }
+            if (sleepUntil.value > 0 && left >= 0) Text("Timer ${left + 1} ${t("Min.", "min")}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = NeoCyan)
+        }
     }
 }

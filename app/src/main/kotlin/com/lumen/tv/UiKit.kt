@@ -327,3 +327,10 @@ fun FocusRow(modifier: Modifier = Modifier, highlight: Boolean = false, onClick:
         border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, NeoYellow), shape = shape)),
     ) { content() }
 }
+
+/** true = Tablet-Modus (kein Fernseher, Bildschirmbreite >= 600 dp): Hochformat, Touch. Wird von MainActivity gesetzt. */
+var tabletMode = false
+
+/** Dialogbreite, die auf schmalen Hochformat-Bildschirmen nie über den Rand hinausragt. */
+@Composable
+fun dlgW(dp: Int): androidx.compose.ui.unit.Dp = minOf(dp.dp, androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp * 0.94f)

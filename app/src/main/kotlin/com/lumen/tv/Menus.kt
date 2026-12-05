@@ -60,7 +60,7 @@ fun MenuDialog(spec: MenuSpec, onDismiss: () -> Unit) {
         (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.also { spatialBlur(it) }?.setDimAmount(0.15f)
         LaunchedEffect(spec) { delay(80); runCatching { first.requestFocus() } }
         Column(
-            Modifier.width(420.dp)
+            Modifier.width(dlgW(420))
                 .onPreviewKeyEvent { e ->
                     val k = e.key
                     if (k == Key.DirectionCenter || k == Key.Enter || k == Key.NumPadEnter) {
@@ -118,7 +118,7 @@ fun PinHost(req: PinRequest, vm: HomeViewModel) {
     Dialog(onDismissRequest = { vm.cancelPin() }) {
         LaunchedEffect(req) { delay(80); runCatching { focus.requestFocus() } }
         Column(
-            Modifier.width(340.dp).clip(RoundedCornerShape(26.dp)).background(NeoPanelBrush).border(1.dp, NeoLine, RoundedCornerShape(26.dp)).padding(20.dp),
+            Modifier.width(dlgW(340)).clip(RoundedCornerShape(26.dp)).background(NeoPanelBrush).border(1.dp, NeoLine, RoundedCornerShape(26.dp)).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -523,7 +523,7 @@ fun SettingsDialog(
             } else
             // Schwebendes Glas-Panel mit runden Ecken und feinem Rand
             Column(
-                Modifier.padding(start = 20.dp, top = 20.dp, bottom = 20.dp).width(500.dp).fillMaxHeight()
+                Modifier.padding(start = 20.dp, top = 20.dp, bottom = 20.dp).width(dlgW(500)).fillMaxHeight()
                     .clip(RoundedCornerShape(30.dp)).background(NeoPanelBrush)
                     .border(1.dp, NeoLine, RoundedCornerShape(30.dp)),
             ) {

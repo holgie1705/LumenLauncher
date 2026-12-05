@@ -113,7 +113,7 @@ fun KeyLearnDialog(onKey: (Int) -> Unit, onCancel: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Column(
-                Modifier.width(620.dp).clip(RoundedCornerShape(30.dp)).background(NeoPanelBrush).border(1.dp, NeoLine, RoundedCornerShape(30.dp)).padding(30.dp),
+                Modifier.width(dlgW(620)).clip(RoundedCornerShape(30.dp)).background(NeoPanelBrush).border(1.dp, NeoLine, RoundedCornerShape(30.dp)).padding(30.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Box(Modifier.size(84.dp).background(NeoCyan.copy(alpha = 0.2f), CircleShape).border(2.dp, NeoCyan, CircleShape), contentAlignment = Alignment.Center) {

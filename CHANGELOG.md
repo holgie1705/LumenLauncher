@@ -1,5 +1,8 @@
 # Lumen Launcher – Changelog (Deutsch)
 
+## Neu in 2.09 – Tablet-Modus
+- **Tablet-Modus** (automatisch auf Geräten ohne TV-Modus mit mindestens 600 dp Breite): Hochformat und Touch-Bedienung – Tippen öffnet, langes Tippen öffnet das Menü, Wischen scrollt. Kopfzeile mit Uhr oben und wischbaren Knöpfen, Standby reagiert auf Touch, Dialoge passen sich der schmalen Breite an. Layouts: Reihen oder Raster. Auf dem Fernseher ändert sich nichts.
+
 ## Neu in 2.08 – Neues Design „Spatial“, drei neue Sprachen & aufgeräumte Einstellungen
 - **Neues Spatial-Design**: Die gewählte Reihe wölbt sich als 3D-Bogen mit Tiefe, Spiegelung und weichem Leuchten um die Fokus-Kachel. Neue Kopfzeile mit großer, dünner Uhr, Datum & Wetter, feinen Linien-Symbolen und Glas-Statusanzeige (WLAN, VPN, RAM, freier Speicher). Neues Glas-Einstellungsmenü rechts mit Kategorien und Unterseiten, Glas-Menü bei langem OK und die neue Schrift Plus Jakarta Sans überall.
 - **Das neue Design gilt für jedes Layout** – Reihen, Raster, Seitenleiste und Frei ändern nur die Anordnung der Kacheln; Menüs, Kopfzeile und Hintergrund bleiben im neuen Design.

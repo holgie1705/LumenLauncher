@@ -133,7 +133,7 @@ fun QuickPanel(vm: HomeViewModel, prefs: Prefs, onRadio: () -> Unit, onPerforman
         (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.also { spatialBlur(it) }?.setDimAmount(0f)
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)), startX = 900f))) {
             Column(
-                Modifier.align(Alignment.TopEnd).padding(top = 104.dp, end = 32.dp, bottom = 40.dp).width(460.dp)
+                Modifier.align(Alignment.TopEnd).padding(top = 104.dp, end = 32.dp, bottom = 40.dp).width(dlgW(460))
                     .clip(RoundedCornerShape(28.dp)).background(NeoPanelBrush).border(1.dp, NeoLine, RoundedCornerShape(28.dp)).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -330,7 +330,7 @@ fun SetupWizard(vm: HomeViewModel, apps: List<TvApp>, onDone: () -> Unit) {
 
     Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false)) {
         Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF141B3A), Color(0xFF07080C)))), contentAlignment = Alignment.Center) {
-            Column(Modifier.width(900.dp).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.width(dlgW(900)).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 // Fortschritt
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     repeat(steps) { i -> Box(Modifier.weight(1f).height(5.dp).background(if (i <= step) NeoCyan else Color.White.copy(alpha = 0.15f), RoundedCornerShape(3.dp))) }

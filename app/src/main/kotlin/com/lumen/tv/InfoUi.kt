@@ -53,7 +53,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
 
-val APP_VERSION = "2.08"   // bewusst kein const (wird sonst beim inkrementellen Bauen in anderen Dateien „eingebacken“)
+val APP_VERSION = "2.09"   // bewusst kein const (wird sonst beim inkrementellen Bauen in anderen Dateien „eingebacken“)
 private const val TELEGRAM_URL = "https://t.me/HOLGeH"
 private const val MAIL = "holgie4711@proton.me"
 private const val COFFEE_URL = "https://buymeacoffee.com/holgie"

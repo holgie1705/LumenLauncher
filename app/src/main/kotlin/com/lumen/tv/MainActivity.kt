@@ -15,6 +15,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val isTv = (getSystemService(android.content.Context.UI_MODE_SERVICE) as android.app.UiModeManager).currentModeType ==
+            android.content.res.Configuration.UI_MODE_TYPE_TELEVISION || packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
+        tabletMode = !isTv && resources.configuration.smallestScreenWidthDp >= 600
+        // Tablet: Hochformat; Fernseher/Box: Querformat
+        requestedOrientation = if (tabletMode) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
+            else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         val special = intent.hasExtra(EXTRA_LOCKED) || intent.getBooleanExtra(EXTRA_IDLE, false)
         if (savedInstanceState == null) {
             // Autostart-App nur nach dem Einschalten der Box (nicht nach Update/Neuinstallation oder Neustart von Lumen)

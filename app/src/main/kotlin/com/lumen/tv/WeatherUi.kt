@@ -187,7 +187,7 @@ fun WeatherDialog(prefs: Prefs, w: WeatherInfo?, onPlace: () -> Unit, onClose: (
     LaunchedEffect(Unit) { delay(80); runCatching { first.requestFocus() } }
     Dialog(onDismissRequest = onClose) {
         Column(
-            Modifier.width(520.dp).clip(RoundedCornerShape(28.dp)).background(NeoPanelBrush).border(1.dp, NeoLine, RoundedCornerShape(28.dp)).padding(26.dp),
+            Modifier.width(dlgW(520)).clip(RoundedCornerShape(28.dp)).background(NeoPanelBrush).border(1.dp, NeoLine, RoundedCornerShape(28.dp)).padding(26.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(prefs.weatherName, fontSize = 22.sp, fontWeight = FontWeight.Medium, color = Color.White)
@@ -254,7 +254,7 @@ fun PlaceDialog(vm: HomeViewModel, onClose: () -> Unit) {
 
     Dialog(onDismissRequest = onClose) {
         Column(
-            Modifier.width(560.dp).clip(RoundedCornerShape(28.dp)).background(NeoPanelBrush).border(1.dp, NeoLine, RoundedCornerShape(28.dp)).padding(26.dp),
+            Modifier.width(dlgW(560)).clip(RoundedCornerShape(28.dp)).background(NeoPanelBrush).border(1.dp, NeoLine, RoundedCornerShape(28.dp)).padding(26.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(t("Ort für das Wetter", "Place for the weather"), fontSize = 22.sp, fontWeight = FontWeight.Medium, color = Color.White)

@@ -52,6 +52,11 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -69,7 +74,11 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun HomeScreen(vm: HomeViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
-    val prefs by vm.prefs.collectAsStateWithLifecycle()
+    val rawPrefs by vm.prefs.collectAsStateWithLifecycle()
+    // Tablet: nur Reihen oder Raster, Reihen oben (Touch hat keinen Fokus für Spatial/Frei/Seitenleiste)
+    val prefs = if (tabletMode) rawPrefs.copy(
+        layout = if (rawPrefs.layout == Layout.GRID) Layout.GRID else Layout.SHELVES, rowsPos = 0,
+    ) else rawPrefs
     val wall by vm.wallpaper.collectAsStateWithLifecycle()
     val overrideOn by vm.overrideOn.collectAsStateWithLifecycle()
     val pst by vm.parentalState.collectAsStateWithLifecycle()
@@ -130,7 +139,7 @@ fun HomeScreen(vm: HomeViewModel) {
     }
     LaunchedEffect(forceIdle) { if (forceIdle) { idle = true; vm.clearForceIdle() } }
     LaunchedEffect(state.rows.isNotEmpty()) {
-        if (state.rows.isNotEmpty()) { delay(200); runCatching { firstFocus.requestFocus() } }
+        if (state.rows.isNotEmpty() && !tabletMode) { delay(200); runCatching { firstFocus.requestFocus() } }
     }
 
     fun closeMenu() { menu = null }
@@ -239,7 +248,16 @@ fun HomeScreen(vm: HomeViewModel) {
     )
 
     Box(
-        Modifier.fillMaxSize().onPreviewKeyEvent { e ->
+        Modifier.fillMaxSize().pointerInput(Unit) {
+            // Touch zählt als Eingabe: Standby zurücksetzen/beenden
+            awaitPointerEventScope {
+                while (true) {
+                    awaitPointerEvent(PointerEventPass.Initial)
+                    lastInput = SystemClock.elapsedRealtime()
+                    if (idle) idle = false
+                }
+            }
+        }.onPreviewKeyEvent { e ->
             lastInput = SystemClock.elapsedRealtime()
             val okKey = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
             if (swallowOk && okKey) {
@@ -290,7 +308,7 @@ fun HomeScreen(vm: HomeViewModel) {
             if (settingsOpen || menu != null) 1f else 0f, tween(450), label = "back",
         )
 
-        Column(Modifier.fillMaxSize().graphicsLayer { val s = 1f - 0.05f * back; scaleX = s; scaleY = s; alpha = 1f - 0.3f * back }.padding(top = 22.dp)) {
+        Column((if (tabletMode) Modifier.windowInsetsPadding(WindowInsets.safeDrawing) else Modifier).fillMaxSize().graphicsLayer { val s = 1f - 0.05f * back; scaleX = s; scaleY = s; alpha = 1f - 0.3f * back }.padding(top = 22.dp)) {
             FontScope(prefs.menuFont) { Column(Modifier.fillMaxSize()) {
                 SpatialHeader(
                     hero, prefs, status, weather, sleepUntil, hasUpdate = update != null,
@@ -321,7 +339,7 @@ fun HomeScreen(vm: HomeViewModel) {
 
         if (idle) { if (prefs.idleStyle == 2) NetScreensaver(wall, weather.value, prefs.weatherName, prefs.is24(homeCtx)) else IdleScreen(wall, prefs.idleStyle, prefs.is24(homeCtx)) }
         menu?.let { MenuDialog(it) { menu = null } }
-        if (settingsOpen) SettingsDialog(vm, prefs, overrideOn, pst, appList, inputList) { settingsOpen = false }
+        if (settingsOpen) SettingsDialog(vm, rawPrefs, overrideOn, pst, appList, inputList) { settingsOpen = false }
         if (!idle) {
             val (al, pad) = when (prefs.npPos) {
                 0 -> Alignment.TopStart to Modifier.padding(start = 26.dp, top = 190.dp)
