@@ -1,5 +1,8 @@
 # Lumen Launcher – Changelog (Deutsch)
 
+## Neu in 2.10 – Tablet: Touch funktioniert
+- Im Tablet-Modus reagieren jetzt alle Knöpfe, Kacheln, Menüs und die Sprachauswahl auf Tippen (langes Tippen = Menü). Vorher ging nur die Fernbedienung.
+
 ## Neu in 2.09 – Tablet-Modus
 - **Tablet-Modus** (automatisch auf Geräten ohne TV-Modus mit mindestens 600 dp Breite): Hochformat und Touch-Bedienung – Tippen öffnet, langes Tippen öffnet das Menü, Wischen scrollt. Kopfzeile mit Uhr oben und wischbaren Knöpfen, Standby reagiert auf Touch, Dialoge passen sich der schmalen Breite an. Layouts: Reihen oder Raster. Auf dem Fernseher ändert sich nichts.
 

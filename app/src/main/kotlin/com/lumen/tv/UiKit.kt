@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,7 +37,6 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Glow
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 
 /** Fokus-Stil der Kacheln (0 Rahmen, 1 Leuchten, 2 Anheben); wird vom Startbildschirm gesetzt. */
@@ -334,3 +335,33 @@ var tabletMode = false
 /** Dialogbreite, die auf schmalen Hochformat-Bildschirmen nie über den Rand hinausragt. */
 @Composable
 fun dlgW(dp: Int): androidx.compose.ui.unit.Dp = minOf(dp.dp, androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp * 0.94f)
+
+/**
+ * Ersetzt das klickbare Surface der TV-Bibliothek: Die Fernbedienung funktioniert wie bisher, im Tablet-Modus
+ * kommen Tippen und langes Tippen dazu (das TV-Surface reagiert in dieser Version nur auf Tasten).
+ */
+@Composable
+fun Surface(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
+    tonalElevation: Dp = 0.dp,
+    shape: androidx.tv.material3.ClickableSurfaceShape = ClickableSurfaceDefaults.shape(),
+    colors: androidx.tv.material3.ClickableSurfaceColors = ClickableSurfaceDefaults.colors(),
+    scale: androidx.tv.material3.ClickableSurfaceScale = ClickableSurfaceDefaults.scale(),
+    border: androidx.tv.material3.ClickableSurfaceBorder = ClickableSurfaceDefaults.border(),
+    glow: androidx.tv.material3.ClickableSurfaceGlow = ClickableSurfaceDefaults.glow(),
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val click = androidx.compose.runtime.rememberUpdatedState(onClick)
+    val long = androidx.compose.runtime.rememberUpdatedState(onLongClick)
+    val touch = if (tabletMode && enabled) Modifier.pointerInput(Unit) {
+        detectTapGestures(onTap = { click.value() }, onLongPress = { long.value?.invoke() ?: click.value() })
+    } else Modifier
+    androidx.tv.material3.Surface(
+        onClick = onClick, modifier = modifier.then(touch), onLongClick = onLongClick, enabled = enabled,
+        tonalElevation = tonalElevation, shape = shape, colors = colors, scale = scale, border = border, glow = glow,
+        content = content,
+    )
+}
