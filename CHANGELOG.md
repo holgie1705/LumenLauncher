@@ -1,13 +1,20 @@
 # Lumen Launcher – Changelog (Deutsch)
 
-## Neu in 2.11 – Eigene Reihen wieder da
-- Einstellungen → Reihen: „+ Neue Reihe anlegen …“ (Name eingeben → Apps auswählen → mit ▲▼ sortieren → Speichern) und „Bearbeiten“ für eigene Reihen. Funktioniert per Fernbedienung und per Touch.
+## Neu in 2.12 – Tablet-Modus
+- **Tablet-Modus** (automatisch auf Geräten ohne TV-Modus mit mindestens 600 dp Breite): Hochformat und Touch-Bedienung – Tippen öffnet, langes Tippen öffnet das Menü, Wischen scrollt. Kopfzeile mit Uhr oben und wischbaren Knöpfen, Standby reagiert auf Touch, Fenster und Menüs passen sich der schmalen Breite an. Layouts: Reihen oder Raster. Auf dem Fernseher ändert sich nichts.
 
-## Neu in 2.10 – Tablet: Touch funktioniert
-- Im Tablet-Modus reagieren jetzt alle Knöpfe, Kacheln, Menüs und die Sprachauswahl auf Tippen (langes Tippen = Menü). Vorher ging nur die Fernbedienung.
-
-## Neu in 2.09 – Tablet-Modus
-- **Tablet-Modus** (automatisch auf Geräten ohne TV-Modus mit mindestens 600 dp Breite): Hochformat und Touch-Bedienung – Tippen öffnet, langes Tippen öffnet das Menü, Wischen scrollt. Kopfzeile mit Uhr oben und wischbaren Knöpfen, Standby reagiert auf Touch, Dialoge passen sich der schmalen Breite an. Layouts: Reihen oder Raster. Auf dem Fernseher ändert sich nichts.
+## Neu in 2.09 – Kategorie-Leiste, eigene Reihen, Wettervorhersage, ADB-Hilfe & stabilerer Hintergrunddienst
+- **Kategorie-Leiste links** (Option für das 3D-Layout, Einstellungen → Aussehen): Alle Reihen stehen wie bei Projectivy immer links untereinander. Mit hoch/runter wählst du die Reihe, rechts erscheint sie sofort im 3D-Bogen; mit rechts (oder OK) springst du hinein und blätterst durch die Apps, mit links an der ersten App geht es zurück in die Leiste. Lange OK auf eine Kategorie öffnet ihr Menü: Verschieben (hoch/runter), Name & Apps bearbeiten, Symbol wählen oder Ausblenden.
+- **Symbole für Kategorien**: Pro Reihe ein kleines Symbol (📺 ▶️ 🎬 ⚽ …) wählen – es steht in der Kategorie-Leiste vor dem Namen.
+- **Neue Apps gleich einsortieren**: Nach der Installation fragt Lumen einmal, in welche Reihe die App soll (oder legt eine neue an). Abschaltbar unter Einstellungen → Aussehen.
+- **Automatische Sicherung**: Alle 3 Tage legt Lumen still eine Kopie aller Einstellungen an (Reihen, Reihenfolge, Symbole, Favoriten …) und behält die letzten 5. Einstellungen → System → „Sicherung wiederherstellen …“ holt eine zurück – der aktuelle Stand wird vorher noch gesichert.
+- **„Alle Apps“ ohne Doppelte** (Option, Einstellungen → Aussehen): Apps, die schon in einer eigenen Reihe stecken, erscheinen in „Alle Apps“ nicht noch einmal.
+- **Eigene Reihen**: Einstellungen → Reihen → „Neue Reihe anlegen“: Name eingeben, direkt die Apps auswählen und mit ▲ ▼ sortieren – die Reihe behält genau diese Reihenfolge. Bestehende Reihen (auch die Favoriten) lassen sich jederzeit über „Bearbeiten“ umbenennen und ändern.
+- **Wettervorhersage wieder da**: Uhr & Wetter oben links auswählen und OK drücken – öffnet die Vorhersage für deinen Standort (oder zuerst die Ortswahl).
+- **Wetter-Einstellung vereinfacht**: „Wetter in der Kopfzeile“ ist jetzt nur noch An/Aus – die alte Wahl „Kompakt / Mit Vorschau“ hatte im neuen Design keine Wirkung.
+- **ADB-Hilfe in den Einstellungen**: Lässt sich die Bedienungshilfe „Lumen Home-Taste“ oder der Zugriff auf laufende Medien (Reihe „Läuft gerade“) auf der Box nicht einschalten, zeigt Einstellungen → System jetzt die genauen ADB-Befehle – mit der IP der Box schon eingesetzt.
+- **Stabilerer Hintergrunddienst**: Die neue Schrift in Uhr-Pille, Lautstärke-Anzeige und Tor-Alarm kann den Dienst „Lumen Home-Taste“ nicht mehr stoppen.
+- **„Lumen Home-Taste“ schaltet sich selbst wieder ein**: Android schaltet Bedienungshilfen bei „Stoppen erzwingen“ (und auf manchen Boxen nach Updates) ab. Einmalig per ADB `adb shell pm grant com.lumen.tv android.permission.WRITE_SECURE_SETTINGS` freigeben – dann trägt Lumen seinen Dienst bei jedem Start selbst wieder ein, andere Bedienungshilfen bleiben unberührt. `build-install.bat` und `auf-andere-box.bat` erledigen das automatisch.
 
 ## Neu in 2.08 – Neues Design „Spatial“, drei neue Sprachen & aufgeräumte Einstellungen
 - **Neues Spatial-Design**: Die gewählte Reihe wölbt sich als 3D-Bogen mit Tiefe, Spiegelung und weichem Leuchten um die Fokus-Kachel. Neue Kopfzeile mit großer, dünner Uhr, Datum & Wetter, feinen Linien-Symbolen und Glas-Statusanzeige (WLAN, VPN, RAM, freier Speicher). Neues Glas-Einstellungsmenü rechts mit Kategorien und Unterseiten, Glas-Menü bei langem OK und die neue Schrift Plus Jakarta Sans überall.

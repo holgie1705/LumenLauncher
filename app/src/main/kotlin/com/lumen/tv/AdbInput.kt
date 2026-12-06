@@ -25,7 +25,7 @@ object AdbCtl {
     /** Ziel-Host: eingestellte IP, sonst die eigene WLAN/LAN-IP der Box (localhost klappt bei adbd oft nicht). */
     fun targetHost(prefs: Prefs): String = prefs.adbHost.ifBlank { ownIp() ?: "127.0.0.1" }
 
-    private fun ownIp(): String? = runCatching {
+    fun ownIp(): String? = runCatching {
         NetworkInterface.getNetworkInterfaces().toList()
             .filter { it.isUp && !it.isLoopback && !it.name.startsWith("tun") }
             .flatMap { it.inetAddresses.toList() }

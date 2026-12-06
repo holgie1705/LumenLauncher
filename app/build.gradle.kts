@@ -11,8 +11,8 @@ android {
         applicationId = "com.lumen.tv"
         minSdk = 26
         targetSdk = 34
-        versionCode = 127
-        versionName = "2.11"
+        versionCode = 128
+        versionName = "2.12"
     }
     buildTypes {
         release {

@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -175,6 +176,9 @@ class HomeViewModel(private val app: Application) : AndroidViewModel(app) {
                     r.pkgs.mapNotNull { byPkg[it] }.takeIf { it.isNotEmpty() }?.let { AppRowUi(r.id, r.shownTitle(), it, true) }
                 )
                 RowKind.ALL -> {
+                    // Option: Apps aus eigenen Reihen (inkl. Favoriten) hier nicht noch einmal zeigen
+                    val inRows = if (p.allNoDup) p.rows.filter { it.kind == RowKind.CUSTOM && it.visible }.flatMap { it.pkgs }.toSet() else emptySet()
+                    val visible = if (inRows.isEmpty()) visible else visible.filter { it.pkg !in inRows }
                     val sorted = when (p.allSort) {
                         1 -> visible.sortedWith(compareByDescending<TvApp> { u.last[it.pkg] ?: 0L }.thenBy { it.label.lowercase() })
                         2 -> visible.sortedWith(compareByDescending<TvApp> { u.count[it.pkg] ?: 0 }.thenBy { it.label.lowercase() })
@@ -195,6 +199,8 @@ class HomeViewModel(private val app: Application) : AndroidViewModel(app) {
                 apps.value = n
                 parental.setLaunchable(n.map { it.pkg }.toSet())
             }
+            checkNewApps(n)
+            withContext(Dispatchers.IO) { autoBackup() }
             _usage.value = repo.usage()
             inputs.value = repo.inputs()
             watch.value = repo.watchNext()
@@ -290,15 +296,6 @@ class HomeViewModel(private val app: Application) : AndroidViewModel(app) {
         val row = RowCfg("c_${System.currentTimeMillis()}", RowKind.CUSTOM, title, true, listOf(pkg))
         p.copy(rows = p.rows.toMutableList().apply { add(at, row) })
     }
-    /** Eigene Reihe anlegen (id = null) oder ändern: Name und Apps in der gewählten Reihenfolge. */
-    fun saveRow(id: String?, title: String, pkgs: List<String>) = store.update { p ->
-        if (id != null && p.rows.any { it.id == id }) p.copy(rows = p.rows.map { if (it.id == id) it.copy(title = title, pkgs = pkgs) else it })
-        else {
-            val at = p.rows.indexOfFirst { it.kind == RowKind.ALL }.let { if (it < 0) p.rows.size else it }
-            val row = RowCfg("c_${System.currentTimeMillis()}", RowKind.CUSTOM, title, true, pkgs)
-            p.copy(rows = p.rows.toMutableList().apply { add(at, row) })
-        }
-    }
     fun moveApp(rowId: String, pkg: String, d: Int) = store.update { p ->
         p.copy(rows = p.rows.map { r ->
             val i = r.pkgs.indexOf(pkg)
@@ -319,6 +316,28 @@ class HomeViewModel(private val app: Application) : AndroidViewModel(app) {
         val j = i + d
         if (i < 0 || j !in p.rows.indices) p else p.copy(rows = p.rows.toMutableList().apply { add(j, removeAt(i)) })
     }
+    /** Zwei Reihen tauschen (Kategorie-Leiste: Nachbarn auf dem Bildschirm, ausgeblendete Reihen dazwischen bleiben liegen). */
+    fun swapRows(a: String, b: String) = store.update { p ->
+        val i = p.rows.indexOfFirst { it.id == a }; val j = p.rows.indexOfFirst { it.id == b }
+        if (i < 0 || j < 0) p else p.copy(rows = p.rows.toMutableList().apply { val x = this[i]; this[i] = this[j]; this[j] = x })
+    }
+    // ---------------------------------------------------------------- neue Apps einsortieren
+    /** Neu installierte Apps, für die noch gefragt wird „In welche Reihe?“. */
+    val newApps = MutableStateFlow<List<TvApp>>(emptyList())
+    private fun checkNewApps(n: List<TvApp>) {
+        val p = prefs.value
+        val all = n.filter { !it.system }.map { it.pkg }
+        if (p.knownPkgs.isEmpty()) { if (all.isNotEmpty()) store.update { it.copy(knownPkgs = all) }; return }   // erster Start: alles gilt als bekannt
+        newApps.value = if (p.askNewApps) n.filter { !it.system && it.pkg !in p.knownPkgs } else emptyList()
+        if (!p.askNewApps && all.any { it !in p.knownPkgs }) store.update { it.copy(knownPkgs = (it.knownPkgs + all).distinct()) }
+    }
+    /** Frage zu einer neuen App erledigt (einsortiert oder „keine Reihe“). */
+    fun markKnown(pkg: String) {
+        store.update { it.copy(knownPkgs = (it.knownPkgs + pkg).distinct()) }
+        newApps.value = newApps.value.filter { it.pkg != pkg }
+    }
+    fun setRowIcon(id: String, icon: String) = store.update { p -> p.copy(rows = p.rows.map { if (it.id == id) it.copy(icon = icon) else it }) }
+
     fun toggleRow(id: String) = store.update { p -> p.copy(rows = p.rows.map { if (it.id == id) it.copy(visible = !it.visible) else it }) }
     fun addStation(s: Station) = store.update { p -> if (p.stations.any { it.uuid == s.uuid }) p else p.copy(stations = p.stations + s) }
     fun addWidget(w: WebWidget) = store.update { p -> p.copy(webWidgets = p.webWidgets + w) }
@@ -331,11 +350,45 @@ class HomeViewModel(private val app: Application) : AndroidViewModel(app) {
     fun addPodcast(p0: Podcast) = store.update { p -> if (p.podcasts.any { it.feed == p0.feed }) p else p.copy(podcasts = p.podcasts + p0) }
     fun removePodcast(feed: String) = store.update { p -> p.copy(podcasts = p.podcasts.filter { it.feed != feed }) }
     fun deleteRow(id: String) = store.update { p -> p.copy(rows = p.rows.filter { it.id != id }) }
+    /** Reihen-Editor: neue Reihe anlegen (id = null, vor „Alle Apps“) oder Name + Apps in fester Reihenfolge übernehmen. */
+    fun saveRow(id: String?, title: String, pkgs: List<String>) = store.update { p ->
+        if (id == null) {
+            val at = p.rows.indexOfFirst { it.kind == RowKind.ALL }.let { if (it < 0) p.rows.size else it }
+            val row = RowCfg("c_${System.currentTimeMillis()}", RowKind.CUSTOM, title, true, pkgs.distinct())
+            p.copy(rows = p.rows.toMutableList().apply { add(at, row) })
+        } else p.copy(rows = p.rows.map { if (it.id == id) it.copy(title = title, pkgs = pkgs.distinct()) else it })
+    }
 
     // ---------- Export, Themes, Fonts, Root ----------
     private fun settingsFile() = File(app.getExternalFilesDir(null), "lumen-settings.json")
     fun exportSettings(): String = runCatching { settingsFile().also { it.writeText(store.export()) }.path }.getOrElse { "${t("Fehler", "Error")}: ${it.message}" }
     fun importSettings(): Boolean = settingsFile().let { it.exists() && store.import(it.readText()) }
+
+    // ---------------------------------------------------------------- automatische Sicherung
+    private fun backupDir() = File(app.getExternalFilesDir(null), "backups")
+    /** Vorhandene Sicherungen, neueste zuerst. */
+    fun backups(): List<File> = backupDir().listFiles { f -> f.name.startsWith("lumen-backup-") && f.name.endsWith(".json") }
+        ?.sortedByDescending { it.lastModified() }.orEmpty()
+    /** Legt sofort eine Sicherung an und behält nur die letzten 5. */
+    fun backupNow(): Boolean = runCatching {
+        val dir = backupDir().apply { mkdirs() }
+        val stamp = java.text.SimpleDateFormat("yyyy-MM-dd_HHmm", java.util.Locale.ROOT).format(java.util.Date())
+        File(dir, "lumen-backup-$stamp.json").writeText(store.export())
+        backups().drop(5).forEach { it.delete() }
+        true
+    }.getOrDefault(false)
+    /** Alle 3 Tage still sichern (wenn eingeschaltet). */
+    private fun autoBackup() {
+        if (!prefs.value.autoBackup || prefs.value.rows.isEmpty()) return
+        val last = backups().firstOrNull()?.lastModified() ?: 0L
+        if (System.currentTimeMillis() - last > 3L * 24 * 3600 * 1000) backupNow()
+    }
+    /** Sicherung zurückholen – der aktuelle Stand wird vorher selbst noch gesichert. */
+    fun restoreBackup(f: File): Boolean = runCatching {
+        val txt = f.readText()
+        backupNow()
+        store.import(txt)
+    }.getOrDefault(false)
     /** WLAN-Übertragung: was gesendet wird (ohne Zugangsdaten) und wie Empfangenes übernommen wird. */
     fun transferPayload(): String = store.export()
     fun applyTransfer(json: String, takeWeather: Boolean): Boolean =

@@ -1,3 +1,22 @@
+## Lumen Launcher 2.09
+
+Small follow-up to 2.08.
+
+### What's new
+- **Category bar on the left** (option for the 3D layout, Settings → Appearance): all rows are always listed on the left like in Projectivy. Up/down picks a row and shows it in the 3D arc right away, right (or OK) jumps into the row to browse the apps, left at the first app goes back to the bar. Long-press OK on a category for its menu: move (up/down), edit name & apps, choose an icon or hide it.
+- **Icons for categories**: pick a small symbol (📺 ▶️ 🎬 ⚽ …) per row – shown in the category bar.
+- **New apps get sorted right away**: after installing an app, Lumen asks once which row it belongs to (or creates a new one). Can be turned off in Settings → Appearance.
+- **Automatic backup**: every 3 days Lumen quietly saves a copy of all settings (rows, order, icons, favorites …) and keeps the last 5. Settings → System → “Restore backup …” brings one back – the current state is backed up first.
+- **“All apps” without duplicates** (option, Settings → Appearance): apps that already sit in one of your own rows no longer show up in “All apps” again.
+- **Your own rows**: Settings → Rows → “Create new row”: enter a name, pick apps right away and set their order with ▲ ▼ – the row keeps exactly that order. Existing rows (incl. Favorites) can be renamed and edited any time via “Edit”.
+- **Weather forecast is back**: select the clock & weather at the top left and press OK to open the forecast for your location (or pick a location first).
+- **Simpler weather setting**: weather in the top bar is now just on/off – the old “compact / with forecast” choice had no effect in the new design.
+- **ADB help in the settings**: if the accessibility service “Lumen Home key” or the access to playing media (row “Now playing”) can't be turned on on your box, Settings → System now shows the exact ADB commands – with your box's IP already filled in.
+- **More robust background service**: the new font in the clock pill, volume display and goal alert can no longer stop the “Lumen Home key” service.
+- **“Lumen Home key” turns itself back on**: Android switches accessibility services off on “Force stop” (and on some boxes after updates). Grant Lumen once via ADB `adb shell pm grant com.lumen.tv android.permission.WRITE_SECURE_SETTINGS` and it re-enables its service by itself on every start – other accessibility services stay untouched.
+
+---
+
 ## Lumen Launcher 2.08
 
 New design “Spatial”, three new languages & a cleaner settings menu.

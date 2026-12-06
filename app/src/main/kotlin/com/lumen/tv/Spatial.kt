@@ -43,6 +43,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -92,6 +99,16 @@ var spatialFxGlobal by mutableIntStateOf(1)
 var spatialOwnGlobal by androidx.compose.runtime.mutableStateOf(false)
 var spatialTintGlobal by androidx.compose.runtime.mutableStateOf(false)
 var spatialSingleGlobal by androidx.compose.runtime.mutableStateOf(true)
+/** Kategorie-Leiste links (wie Projectivy): alle Reihen immer sichtbar, rechts die gewählte Reihe im 3D-Bogen. */
+var spatialRailGlobal by androidx.compose.runtime.mutableStateOf(false)
+/** Kategorie-Leiste: Reihe, die gerade verschoben wird (lange OK → „Verschieben“). */
+var spatialMoveRowGlobal by androidx.compose.runtime.mutableStateOf<String?>(null)
+/** Kategorie-Leiste: Symbole der Reihen (id → Emoji). */
+var spatialRowIconsGlobal by androidx.compose.runtime.mutableStateOf<Map<String, String>>(emptyMap())
+/** Kategorie-Leiste: lange OK öffnet das Menü der Reihe (setzt der Startbildschirm). */
+var spatialRowMenuGlobal: ((String) -> Unit)? = null
+/** Auswahl an Symbolen für Kategorien. */
+val ROW_ICONS = listOf("⭐", "📺", "▶️", "🎬", "🍿", "🎮", "🎵", "📻", "⚽", "👶", "📰", "🛠", "🌍", "❤️", "🔥", "📡")
 var spatialPosGlobal by androidx.compose.runtime.mutableIntStateOf(2)
 var spatialDotsGlobal by androidx.compose.runtime.mutableStateOf(false)
 
@@ -154,7 +171,12 @@ fun SpatialLayout(rows: List<RowUi>, c: LayoutCtx, firstFocus: FocusRequester?, 
     val sheen = inf.animateFloat(0f, 1f, infiniteRepeatable(tween(6500, easing = LinearEasing)), label = "sheen")
     val curIdx = cur.coerceIn(0, rows.lastIndex)
 
-    BoxWithConstraints(modifier.fillMaxWidth().clipToBounds()) {
+    val rail = spatialRailGlobal
+    val railReqs = remember(rows.size) { List(rows.size) { FocusRequester() } }
+    val enterReq = remember { FocusRequester() }
+    androidx.compose.foundation.layout.Row(modifier.fillMaxWidth()) {
+    if (rail) SpatialRail(rows, curIdx, railReqs, enterReq, onSwap = { a, b -> c.vm.swapRows(a, b) }) { k -> cur = k }
+    BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().clipToBounds()) {
         val boxW = maxWidth
         val boxH = maxHeight
         val cs = androidx.compose.runtime.rememberUpdatedState(c)
@@ -277,7 +299,12 @@ fun SpatialLayout(rows: List<RowUi>, c: LayoutCtx, firstFocus: FocusRequester?, 
                                                 }
                                             }
                                         },
-                                ) { cell.content(if (k == 0 && i == 0) focusMod(0, firstFocus) else Modifier) }
+                                ) {
+                                    // Leiste: „rechts“ springt auf die zuletzt gewählte Kachel der Reihe, „links“ an der ersten Kachel zurück in die Leiste
+                                    val railMod = if (focusRow && i == fc) Modifier.focusRequester(enterReq) else Modifier
+                                    val leftMod = if (rail && focusRow && i == 0) Modifier.focusProperties { left = railReqs[k] } else Modifier
+                                    cell.content((if (k == 0 && i == 0) focusMod(0, firstFocus) else Modifier).then(railMod).then(leftMod))
+                                }
                             }
                         }
                     }
@@ -285,6 +312,66 @@ fun SpatialLayout(rows: List<RowUi>, c: LayoutCtx, firstFocus: FocusRequester?, 
             }
         }
 
+    }
+    }
+}
+
+/** Kategorie-Leiste links: Namen aller Reihen, die gewählte hervorgehoben. hoch/runter = Reihe wechseln, rechts/OK = in die Reihe. */
+@Composable
+private fun SpatialRail(rows: List<RowUi>, curIdx: Int, reqs: List<FocusRequester>, enterReq: FocusRequester, onSwap: (String, String) -> Unit, onSelect: (Int) -> Unit) {
+    val accent = spatialAccentGlobal
+    // Verschiebe-Modus (über das Menü der Kategorie): hoch/runter verschiebt sie, OK oder Zurück legt sie ab
+    val icons = spatialRowIconsGlobal
+    androidx.compose.foundation.layout.Column(
+        Modifier.width(178.dp).fillMaxHeight().padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)
+            .verticalScroll(androidx.compose.foundation.rememberScrollState()),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp),
+    ) {
+        rows.forEachIndexed { k, row -> key(row.id) {
+            val sel = k == curIdx
+            var focused by remember { mutableStateOf(false) }
+            val shape = RoundedCornerShape(10.dp)
+            val isMoving = spatialMoveRowGlobal == row.id
+            // nach dem Verschieben bleibt der Fokus auf der Kategorie – die gezeigte Reihe muss mitwandern
+            androidx.compose.runtime.LaunchedEffect(k, focused) { if (focused) onSelect(k) }
+            androidx.tv.material3.Surface(
+                onClick = { if (isMoving) spatialMoveRowGlobal = null else runCatching { enterReq.requestFocus() } },
+                onLongClick = { if (isMoving) spatialMoveRowGlobal = null else spatialRowMenuGlobal?.invoke(row.id) ?: run { spatialMoveRowGlobal = row.id } },
+                modifier = Modifier.fillMaxWidth().height(30.dp)
+                    .focusRequester(reqs[k])
+                    .focusProperties { right = enterReq }   // beim Verschieben fängt onPreviewKeyEvent „rechts“ vorher ab
+                    .onPreviewKeyEvent { e ->
+                        if (!isMoving) return@onPreviewKeyEvent false
+                        if (e.nativeKeyEvent.action != android.view.KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent true
+                        when (e.nativeKeyEvent.keyCode) {
+                            android.view.KeyEvent.KEYCODE_DPAD_UP -> { if (k > 0) onSwap(row.id, rows[k - 1].id); true }
+                            android.view.KeyEvent.KEYCODE_DPAD_DOWN -> { if (k < rows.lastIndex) onSwap(row.id, rows[k + 1].id); true }
+                            android.view.KeyEvent.KEYCODE_BACK, android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> { spatialMoveRowGlobal = null; true }
+                            else -> false
+                        }
+                    }
+                    .onFocusChanged { focused = it.hasFocus; if (it.hasFocus) onSelect(k) },
+                shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = shape),
+                colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
+                    containerColor = if (sel) Color.White.copy(alpha = 0.10f) else Color.Transparent,
+                    focusedContainerColor = if (isMoving) accent else Color.White,
+                ),
+                scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
+                glow = androidx.tv.material3.ClickableSurfaceDefaults.glow(focusedGlow = androidx.tv.material3.Glow(Color.Transparent, 0.dp)),
+            ) {
+                androidx.compose.foundation.layout.Row(Modifier.fillMaxSize().padding(horizontal = 9.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Box(Modifier.width(3.dp).height(13.dp).background(if (sel && !focused) accent else Color.Transparent, RoundedCornerShape(2.dp)))
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                    if (isMoving) Text("↕ ", fontSize = 12.5.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                    icons[row.id]?.takeIf { it.isNotEmpty() }?.let { Text("$it ", fontSize = 12.5.sp) }
+                    Text(
+                        row.title, fontSize = 12.5.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        fontWeight = if (sel || focused) FontWeight.Bold else FontWeight.Medium,
+                        color = when { isMoving -> Color.White; focused -> Color(0xFF0B0D12); sel -> Color.White; else -> Color.White.copy(alpha = 0.6f) },
+                    )
+                }
+            }
+        } }
     }
 }
 

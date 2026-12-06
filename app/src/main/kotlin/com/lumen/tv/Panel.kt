@@ -347,6 +347,7 @@ fun NeoSheet(
     solid: Boolean = false,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
+    val width = minOf(width, androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp * 0.96f)
     val tint = icoTint(icon)
     Box(
         Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f))

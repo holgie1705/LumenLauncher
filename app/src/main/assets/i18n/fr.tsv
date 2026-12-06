@@ -849,3 +849,38 @@ Aufsteigende Lichtpunkte	Points lumineux ascendants
 Spatial-Effekte (Spiegelung, Glanz)	Effets Spatial (reflet, brillance)
 Nur gewählte Reihe zeigen	Afficher seulement la rangée choisie
 EEEE · d. MMMM	EEEE · d MMMM
+Öffnet sich die Seite nicht oder fehlt „Lumen Home-Taste“ dort, geht es per ADB vom PC (ADB-Debugging der Box an):\nadb connect $ip:5555\nadb -s $ip:5555 shell settings put secure enabled_accessibility_services com.lumen.tv/com.lumen.tv.OverrideService\nadb -s $ip:5555 shell settings put secure accessibility_enabled 1\nAchtung: Das ersetzt andere aktive Bedienungshilfen.\nDamit Lumen den Dienst danach (z. B. nach Updates) selbst wieder einschaltet, einmalig:\nadb -s $ip:5555 shell pm grant com.lumen.tv android.permission.WRITE_SECURE_SETTINGS	Si la page ne s'ouvre pas ou si « Lumen Home key » n'y figure pas, passe par ADB depuis un PC (active le débogage ADB du boîtier) :\nadb connect $ip:5555\nadb -s $ip:5555 shell settings put secure enabled_accessibility_services com.lumen.tv/com.lumen.tv.OverrideService\nadb -s $ip:5555 shell settings put secure accessibility_enabled 1\nAttention : cela remplace les autres services d'accessibilité actifs.\nPour que Lumen réactive lui-même le service (p. ex. après une mise à jour), une seule fois :\nadb -s $ip:5555 shell pm grant com.lumen.tv android.permission.WRITE_SECURE_SETTINGS
+Viele Android-TV-Boxen blenden diese Seite aus. Dann per ADB vom PC freischalten (ADB-Debugging der Box an):\nadb connect $ip:5555\nadb -s $ip:5555 shell cmd notification allow_listener com.lumen.tv/com.lumen.tv.MediaListener\nPrüfen: adb -s $ip:5555 shell settings get secure enabled_notification_listeners – dort muss com.lumen.tv auftauchen. Danach Lumen neu starten.	Beaucoup de boîtiers Android TV masquent cette page. Active-le alors via ADB depuis un PC (active le débogage ADB du boîtier) :\nadb connect $ip:5555\nadb -s $ip:5555 shell cmd notification allow_listener com.lumen.tv/com.lumen.tv.MediaListener\nVérifier : adb -s $ip:5555 shell settings get secure enabled_notification_listeners – com.lumen.tv doit apparaître. Puis redémarre Lumen.
+Wetter in der Kopfzeile	Météo dans la barre du haut
+Reihe bearbeiten	Modifier la rangée
+Meine Reihe	Ma rangée
+Name der Reihe	Nom de la rangée
+Reihe anlegen	Créer la rangée
+Apps hinzufügen	Ajouter des apps
+Bearbeiten	Modifier
+Neue Reihe anlegen …	Créer une nouvelle rangée …
+Name eingeben, Apps unten antippen zum Hinzufügen, mit ▲ ▼ die Reihenfolge festlegen.	Saisis un nom, touche les apps ci-dessous pour les ajouter, règle l'ordre avec ▲ ▼.
+In dieser Reihe · Reihenfolge	Dans cette rangée · ordre
+Noch keine Apps – unten auswählen.	Pas encore d'apps – choisis-en ci-dessous.
+Eigene Reihen: „Neue Reihe anlegen“ → Name eingeben → Apps auswählen → mit ▲ ▼ sortieren. Bestehende Reihen änderst du mit „Bearbeiten“. Die Apps bleiben genau in deiner Reihenfolge. Mit Hoch/Runter verschiebst du ganze Reihen.	Rangées perso : « Créer une nouvelle rangée » → saisir un nom → choisir les apps → trier avec ▲ ▼. Modifie les rangées existantes avec « Modifier ». Les apps restent exactement dans ton ordre. Haut/Bas déplace des rangées entières.
+Kategorie-Leiste links	Barre des catégories à gauche
+In der Leiste lange OK auf eine Kategorie: Verschieben (dann hoch/runter, OK legt sie ab), Bearbeiten, Symbol wählen oder Ausblenden.	Dans la barre, appui long sur OK sur une catégorie : Déplacer (puis haut/bas, OK la dépose), Modifier, Choisir un symbole ou Masquer.
+Verschieben (hoch/runter)	Déplacer (haut/bas)
+Bearbeiten (Name & Apps)	Modifier (nom & apps)
+Symbol wählen …	Choisir un symbole …
+Symbol wählen	Choisir un symbole
+Kein Symbol	Aucun symbole
+Neue Reihe …	Nouvelle rangée …
+In keine Reihe	Dans aucune rangée
+Neue App „${na.label}“ – in welche Reihe?	Nouvelle app « ${na.label} » – dans quelle rangée ?
+„Alle Apps“ ohne Apps aus eigenen Reihen	« Toutes les apps » sans les apps des rangées perso
+Neue Apps einsortieren (fragen)	Ranger les nouvelles apps (demander)
+Automatische Sicherung (alle 3 Tage)	Sauvegarde automatique (tous les 3 jours)
+Jetzt sichern	Sauvegarder maintenant
+Gesichert.	Sauvegardé.
+Sichern fehlgeschlagen.	Échec de la sauvegarde.
+Sicherung wiederherstellen …	Restaurer une sauvegarde …
+Noch keine Sicherung vorhanden.	Aucune sauvegarde pour l'instant.
+Welche Sicherung?	Quelle sauvegarde ?
+Wiederhergestellt – der vorherige Stand wurde zusätzlich gesichert.	Restauré – l'état précédent a aussi été sauvegardé.
+Sicherung ungültig.	Sauvegarde non valide.

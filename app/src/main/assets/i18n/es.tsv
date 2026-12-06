@@ -849,3 +849,38 @@ Aufsteigende Lichtpunkte	Puntos de luz ascendentes
 Spatial-Effekte (Spiegelung, Glanz)	Efectos Spatial (reflejo, brillo)
 Nur gewählte Reihe zeigen	Mostrar solo la fila seleccionada
 EEEE · d. MMMM	EEEE · d MMMM
+Öffnet sich die Seite nicht oder fehlt „Lumen Home-Taste“ dort, geht es per ADB vom PC (ADB-Debugging der Box an):\nadb connect $ip:5555\nadb -s $ip:5555 shell settings put secure enabled_accessibility_services com.lumen.tv/com.lumen.tv.OverrideService\nadb -s $ip:5555 shell settings put secure accessibility_enabled 1\nAchtung: Das ersetzt andere aktive Bedienungshilfen.\nDamit Lumen den Dienst danach (z. B. nach Updates) selbst wieder einschaltet, einmalig:\nadb -s $ip:5555 shell pm grant com.lumen.tv android.permission.WRITE_SECURE_SETTINGS	Si la página no se abre o falta “Lumen Home key”, hazlo por ADB desde un PC (activa la depuración ADB del box):\nadb connect $ip:5555\nadb -s $ip:5555 shell settings put secure enabled_accessibility_services com.lumen.tv/com.lumen.tv.OverrideService\nadb -s $ip:5555 shell settings put secure accessibility_enabled 1\nAtención: esto reemplaza otros servicios de accesibilidad activos.\nPara que Lumen vuelva a activar el servicio por sí mismo (p. ej. tras actualizaciones), una sola vez:\nadb -s $ip:5555 shell pm grant com.lumen.tv android.permission.WRITE_SECURE_SETTINGS
+Viele Android-TV-Boxen blenden diese Seite aus. Dann per ADB vom PC freischalten (ADB-Debugging der Box an):\nadb connect $ip:5555\nadb -s $ip:5555 shell cmd notification allow_listener com.lumen.tv/com.lumen.tv.MediaListener\nPrüfen: adb -s $ip:5555 shell settings get secure enabled_notification_listeners – dort muss com.lumen.tv auftauchen. Danach Lumen neu starten.	Muchos box Android TV ocultan esta página. Entonces actívalo por ADB desde un PC (activa la depuración ADB del box):\nadb connect $ip:5555\nadb -s $ip:5555 shell cmd notification allow_listener com.lumen.tv/com.lumen.tv.MediaListener\nComprobar: adb -s $ip:5555 shell settings get secure enabled_notification_listeners – debe aparecer com.lumen.tv. Luego reinicia Lumen.
+Wetter in der Kopfzeile	Tiempo en la barra superior
+Reihe bearbeiten	Editar fila
+Meine Reihe	Mi fila
+Name der Reihe	Nombre de la fila
+Reihe anlegen	Crear fila
+Apps hinzufügen	Añadir apps
+Bearbeiten	Editar
+Neue Reihe anlegen …	Crear nueva fila …
+Name eingeben, Apps unten antippen zum Hinzufügen, mit ▲ ▼ die Reihenfolge festlegen.	Escribe un nombre, pulsa las apps de abajo para añadirlas y fija el orden con ▲ ▼.
+In dieser Reihe · Reihenfolge	En esta fila · orden
+Noch keine Apps – unten auswählen.	Aún no hay apps – elige abajo.
+Eigene Reihen: „Neue Reihe anlegen“ → Name eingeben → Apps auswählen → mit ▲ ▼ sortieren. Bestehende Reihen änderst du mit „Bearbeiten“. Die Apps bleiben genau in deiner Reihenfolge. Mit Hoch/Runter verschiebst du ganze Reihen.	Filas propias: “Crear nueva fila” → escribe un nombre → elige apps → ordena con ▲ ▼. Las filas existentes se cambian con “Editar”. Las apps se quedan exactamente en tu orden. Arriba/Abajo mueve filas enteras.
+Kategorie-Leiste links	Barra de categorías a la izquierda
+In der Leiste lange OK auf eine Kategorie: Verschieben (dann hoch/runter, OK legt sie ab), Bearbeiten, Symbol wählen oder Ausblenden.	En la barra, mantén pulsado OK sobre una categoría: Mover (luego arriba/abajo, OK la suelta), Editar, Elegir símbolo u Ocultar.
+Verschieben (hoch/runter)	Mover (arriba/abajo)
+Bearbeiten (Name & Apps)	Editar (nombre y apps)
+Symbol wählen …	Elegir símbolo …
+Symbol wählen	Elegir símbolo
+Kein Symbol	Sin símbolo
+Neue Reihe …	Nueva fila …
+In keine Reihe	En ninguna fila
+Neue App „${na.label}“ – in welche Reihe?	Nueva app “${na.label}” – ¿en qué fila?
+„Alle Apps“ ohne Apps aus eigenen Reihen	“Todas las apps” sin las apps de filas propias
+Neue Apps einsortieren (fragen)	Ordenar apps nuevas (preguntar)
+Automatische Sicherung (alle 3 Tage)	Copia de seguridad automática (cada 3 días)
+Jetzt sichern	Hacer copia ahora
+Gesichert.	Copia guardada.
+Sichern fehlgeschlagen.	Error al hacer la copia.
+Sicherung wiederherstellen …	Restaurar copia …
+Noch keine Sicherung vorhanden.	Aún no hay copias.
+Welche Sicherung?	¿Qué copia?
+Wiederhergestellt – der vorherige Stand wurde zusätzlich gesichert.	Restaurado – el estado anterior también se guardó.
+Sicherung ungültig.	Copia no válida.

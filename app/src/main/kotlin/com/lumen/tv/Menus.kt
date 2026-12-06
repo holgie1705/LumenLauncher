@@ -175,7 +175,8 @@ fun SettingsDialog(
     var sendOpen by remember { mutableStateOf(false) }
     var receiveOpen by remember { mutableStateOf(false) }
     var favPickOpen by remember { mutableStateOf(false) }
-    var rowEdit by remember { mutableStateOf<Pair<Boolean, String?>?>(null) }   // (offen, Reihen-ID oder null = neu)
+    var rowEdit by remember { mutableStateOf<String?>(null) }   // "" = neue Reihe, sonst Reihen-ID
+    var restoreMenu by remember { mutableStateOf<MenuSpec?>(null) }
     var wizardOpen by remember { mutableStateOf(false) }
     var page by remember { mutableStateOf<String?>(null) }
     val first = remember { FocusRequester() }
@@ -342,6 +343,8 @@ fun SettingsDialog(
                         item { SettingLine("Layout", prefs.layout.label) { vm.update { it.copy(layout = it.layout.next()) } } }
                         if (prefs.layout == Layout.SPATIAL) {
                             item { SettingLine(t("Kacheln im 3D-Bogen", "Tiles in the 3D arc"), if (prefs.spatialTiles == 1) t("Eigener Kachel-Stil", "Own tile style") else t("Wie im Entwurf (Glas)", "As designed (glass)")) { vm.update { it.copy(spatialTiles = 1 - it.spatialTiles) } } }
+                            item { SettingLine(t("Kategorie-Leiste links", "Category bar on the left"), if (prefs.spatialRail) t("An", "On") else t("Aus", "Off")) { vm.update { it.copy(spatialRail = !it.spatialRail) } } }
+                            if (prefs.spatialRail) item { Hint(t("In der Leiste lange OK auf eine Kategorie: Verschieben (dann hoch/runter, OK legt sie ab), Bearbeiten, Symbol wählen oder Ausblenden.", "Long-press OK on a category in the bar: move it (then up/down, OK drops it), edit, choose an icon or hide it.")) }
                             item { SettingLine(t("Nur gewählte Reihe zeigen", "Show only the selected row"), if (prefs.spatialSingle) t("An", "On") else t("Aus", "Off")) { vm.update { it.copy(spatialSingle = !it.spatialSingle) } } }
                             item { SettingLine(t("Spatial-Effekte (Spiegelung, Glanz)", "Spatial effects (reflection, shine)"), if (prefs.spatialFx == 1) t("Voll", "Full") else t("Ruhig", "Calm")) { vm.update { it.copy(spatialFx = 1 - it.spatialFx) } } }
                         }
@@ -352,7 +355,7 @@ fun SettingsDialog(
                             item { SettingLine(t("Freie Anordnung zurücksetzen", "Reset free arrangement"), "") { vm.freeReset(); note = t("Zurückgesetzt.", "Reset.") } }
                         }
                         item { SettingLine(t("Zeitformat", "Time format"), listOf(t("24 Stunden", "24 hours"), "System", t("12 Stunden (AM/PM)", "12 hours (AM/PM)"))[prefs.timeFormat]) { vm.update { it.copy(timeFormat = (it.timeFormat + 1) % 3) } } }
-                        item { SettingLine(t("Wetter", "Weather"), listOf(t("Aus", "Off"), t("Kompakt", "Compact"), t("Mit Vorschau", "With forecast"))[prefs.weather]) { vm.update { it.copy(weather = (it.weather + 1) % 3) } } }
+                        item { SettingLine(t("Wetter in der Kopfzeile", "Weather in the top bar"), if (prefs.weather > 0) t("An", "On") else t("Aus", "Off")) { vm.update { it.copy(weather = if (it.weather > 0) 0 else 1) } } }
                         item { SettingLine(t("Wetter-Ort", "Weather place"), prefs.weatherName.ifEmpty { t("nicht gesetzt", "not set") }) { placeOpen = true } }
                         item { SettingLine(t("Unwetterwarnungen (DWD)", "Severe weather alerts (DWD)"), onOff(prefs.weatherAlerts)) { vm.update { it.copy(weatherAlerts = !it.weatherAlerts) } } }
                         item { SettingLine(t("Temperatur-Einheit", "Temperature unit"), if (prefs.tempF) "°F / mph" else "°C / km/h") { vm.update { it.copy(tempF = !it.tempF) } } }
@@ -376,6 +379,8 @@ fun SettingsDialog(
                             vm.update { it.copy(radioOn = !it.radioOn) }
                         } }
                         item { SettingLine(t("Alle Apps sortieren nach", "Sort all apps by"), listOf("A–Z", t("Zuletzt genutzt", "Recently used"), t("Häufigkeit", "Frequency"), t("Eigene Reihenfolge", "Custom order"))[prefs.allSort]) { vm.update { it.copy(allSort = (it.allSort + 1) % 4) } } }
+                        item { SettingLine(t("„Alle Apps“ ohne Apps aus eigenen Reihen", "“All apps” without apps from own rows"), if (prefs.allNoDup) t("An", "On") else t("Aus", "Off")) { vm.update { it.copy(allNoDup = !it.allNoDup) } } }
+                        item { SettingLine(t("Neue Apps einsortieren (fragen)", "Sort new apps (ask)"), if (prefs.askNewApps) t("An", "On") else t("Aus", "Off")) { vm.update { it.copy(askNewApps = !it.askNewApps) } } }
                         item { SettingLine(t("Aktuelles Aussehen als Theme speichern", "Save current look as theme"), "") { note = t("Gespeichert", "Saved") + ": " + vm.saveTheme() } }
                         item {
                             SettingLine(t("Theme laden", "Load theme"), "") {
@@ -398,13 +403,13 @@ fun SettingsDialog(
                                 SettingLine(r.shownTitle(), onOff(r.visible), Modifier.weight(1f)) { vm.toggleRow(r.id) }
                                 Pill(t("Hoch", "Up")) { vm.moveRow(r.id, -1) }
                                 Pill(t("Runter", "Down")) { vm.moveRow(r.id, 1) }
-                                if (r.kind == RowKind.CUSTOM) Pill(t("Bearbeiten", "Edit")) { rowEdit = true to r.id }
+                                if (r.kind == RowKind.CUSTOM) Pill(t("Bearbeiten", "Edit")) { rowEdit = r.id }
                                 if (r.kind == RowKind.CUSTOM && r.id != "favs") Pill(t("Löschen", "Delete")) { vm.deleteRow(r.id) }
                             }
                         }
-                        item { SettingLine(t("+ Neue Reihe anlegen …", "+ Create new row …"), "") { rowEdit = true to null } }
+                        item { SettingLine("＋ " + t("Neue Reihe anlegen …", "Create new row …"), "") { rowEdit = "" } }
                         item { SettingLine(t("Favoriten-Apps wählen …", "Choose favorite apps …"), "") { favPickOpen = true } }
-                        item { Hint(t("Favoriten-Apps wählst du oben direkt aus der Liste – oder per langem Druck auf eine App auf dem Startbildschirm. Eigene Reihen: „Neue Reihe anlegen“ → Name eingeben → Apps auswählen → mit ▲▼ sortieren. Bestehende eigene Reihen änderst du mit „Bearbeiten“. Mit Hoch/Runter verschiebst du ganze Reihen.", "Pick favorite apps from the list above – or long-press an app on the home screen. Own rows: “Create new row” → enter a name → pick apps → sort with ▲▼. Change existing own rows with “Edit”. Use Up/Down to move whole rows.")) }
+                        item { Hint(t("Eigene Reihen: „Neue Reihe anlegen“ → Name eingeben → Apps auswählen → mit ▲ ▼ sortieren. Bestehende Reihen änderst du mit „Bearbeiten“. Die Apps bleiben genau in deiner Reihenfolge. Mit Hoch/Runter verschiebst du ganze Reihen.", "Your own rows: “Create new row” → enter a name → pick apps → sort with ▲ ▼. Change existing rows with “Edit”. Apps stay exactly in your order. Up/Down moves whole rows.")) }
                         item {
                             val granted = androidx.core.content.ContextCompat.checkSelfPermission(ctx, "android.permission.READ_TV_LISTINGS") == android.content.pm.PackageManager.PERMISSION_GRANTED
                             SettingLine(t("Weiter ansehen: Zugriff erlauben", "Continue watching: allow access"), if (granted) t("erteilt", "granted") else t("anfragen", "request")) {
@@ -498,7 +503,21 @@ fun SettingsDialog(
                         item { SettingLine(t("Als Standard-Launcher festlegen", "Set as default launcher"), "") { requestHomeRole() } }
                         item { SettingLine(t("Stock-Launcher überschreiben", "Override stock launcher"), onOff(overrideOn)) { vm.setOverride(!overrideOn) } }
                         item { SettingLine(t("Bedienungshilfe „Lumen Home-Taste“", "Accessibility service “Lumen Home key”"), if (a11y) t("aktiv", "active") else t("öffnen", "open")) { openSystem(Settings.ACTION_ACCESSIBILITY_SETTINGS) } }
+                        if (!a11y) item {
+                            val ip = AdbCtl.ownIp() ?: "IP-DER-BOX"
+                            Hint(t(
+                                "Öffnet sich die Seite nicht oder fehlt „Lumen Home-Taste“ dort, geht es per ADB vom PC (ADB-Debugging der Box an):\nadb connect $ip:5555\nadb -s $ip:5555 shell settings put secure enabled_accessibility_services com.lumen.tv/com.lumen.tv.OverrideService\nadb -s $ip:5555 shell settings put secure accessibility_enabled 1\nAchtung: Das ersetzt andere aktive Bedienungshilfen.\nDamit Lumen den Dienst danach (z. B. nach Updates) selbst wieder einschaltet, einmalig:\nadb -s $ip:5555 shell pm grant com.lumen.tv android.permission.WRITE_SECURE_SETTINGS",
+                                "If the page doesn't open or “Lumen Home key” is missing there, use ADB from a PC (enable ADB debugging on the box):\nadb connect $ip:5555\nadb -s $ip:5555 shell settings put secure enabled_accessibility_services com.lumen.tv/com.lumen.tv.OverrideService\nadb -s $ip:5555 shell settings put secure accessibility_enabled 1\nNote: this replaces other active accessibility services.\nSo Lumen turns the service back on by itself afterwards (e.g. after updates), run once:\nadb -s $ip:5555 shell pm grant com.lumen.tv android.permission.WRITE_SECURE_SETTINGS",
+                            ))
+                        }
                         item { SettingLine(t("Zugriff auf laufende Medien (Reihe „Läuft gerade“)", "Access to playing media (row “Now playing”)"), if (notif) t("aktiv", "active") else t("öffnen", "open")) { openSystem(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) } }
+                        if (!notif) item {
+                            val ip = AdbCtl.ownIp() ?: "IP-DER-BOX"
+                            Hint(t(
+                                "Viele Android-TV-Boxen blenden diese Seite aus. Dann per ADB vom PC freischalten (ADB-Debugging der Box an):\nadb connect $ip:5555\nadb -s $ip:5555 shell cmd notification allow_listener com.lumen.tv/com.lumen.tv.MediaListener\nPrüfen: adb -s $ip:5555 shell settings get secure enabled_notification_listeners – dort muss com.lumen.tv auftauchen. Danach Lumen neu starten.",
+                                "Many Android TV boxes hide this page. Then grant it via ADB from a PC (enable ADB debugging on the box):\nadb connect $ip:5555\nadb -s $ip:5555 shell cmd notification allow_listener com.lumen.tv/com.lumen.tv.MediaListener\nCheck: adb -s $ip:5555 shell settings get secure enabled_notification_listeners – com.lumen.tv must be listed. Then restart Lumen.",
+                            ))
+                        }
                         item { SettingLine(t("Stock-Launcher einfrieren (Root)", "Freeze stock launcher (root)"), "") { vm.freezeStock(true) { ok -> note = if (ok) t("Stock-Launcher eingefroren.", "Stock launcher frozen.") else t("Fehlgeschlagen (kein Root?).", "Failed (no root?).") } } }
                         item { SettingLine(t("Stock-Launcher wieder aktivieren (Root)", "Re-enable stock launcher (root)"), "") { vm.freezeStock(false) { ok -> note = if (ok) t("Stock-Launcher aktiviert.", "Stock launcher enabled.") else t("Fehlgeschlagen (kein Root?).", "Failed (no root?).") } } }
                         item { SettingLine(t("Nach Updates suchen", "Check for updates"), "v$APP_VERSION") {
@@ -509,6 +528,20 @@ fun SettingsDialog(
                         item { SettingLine(t("Einstellungen von anderer Box empfangen", "Receive settings from another box"), "") { receiveOpen = true } }
                         item { SettingLine(t("Einstellungen exportieren", "Export settings"), "") { note = t("Gespeichert", "Saved") + ": " + vm.exportSettings() } }
                         item { SettingLine(t("Einstellungen importieren", "Import settings"), "") { note = if (vm.importSettings()) t("Importiert.", "Imported.") else t("Keine gültige lumen-settings.json gefunden.", "No valid lumen-settings.json found.") } }
+                        item { SettingLine(t("Automatische Sicherung (alle 3 Tage)", "Automatic backup (every 3 days)"), if (prefs.autoBackup) t("An", "On") else t("Aus", "Off")) { vm.update { it.copy(autoBackup = !it.autoBackup) } } }
+                        item { SettingLine(t("Jetzt sichern", "Back up now"), vm.backups().firstOrNull()?.let { java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", Lang.locale).format(java.util.Date(it.lastModified())) } ?: "—") {
+                            note = if (vm.backupNow()) t("Gesichert.", "Backed up.") else t("Sichern fehlgeschlagen.", "Backup failed.")
+                        } }
+                        item { SettingLine(t("Sicherung wiederherstellen …", "Restore backup …"), "${vm.backups().size}") {
+                            val list = vm.backups()
+                            if (list.isEmpty()) note = t("Noch keine Sicherung vorhanden.", "No backup yet.")
+                            else restoreMenu = MenuSpec(t("Welche Sicherung?", "Which backup?"), list.map { f ->
+                                MenuItemSpec(java.text.SimpleDateFormat("EEEE, dd.MM.yyyy · HH:mm", Lang.locale).format(java.util.Date(f.lastModified()))) {
+                                    restoreMenu = null
+                                    note = if (vm.restoreBackup(f)) t("Wiederhergestellt – der vorherige Stand wurde zusätzlich gesichert.", "Restored – the previous state was backed up as well.") else t("Sicherung ungültig.", "Backup invalid.")
+                                }
+                            })
+                        } }
                         item { Hint(t("Ordner (unter /Android/data/com.lumen.tv/files/): wallpapers (Bild, GIF, Video), fonts (ttf/otf), themes (json).", "Folders (under /Android/data/com.lumen.tv/files/): wallpapers (image, GIF, video), fonts (ttf/otf), themes (json).")) }
                             }
                         }
@@ -555,7 +588,8 @@ fun SettingsDialog(
             if (sendOpen) SendSettingsDialog(vm) { sendOpen = false }
             if (receiveOpen) ReceiveSettingsDialog(vm) { receiveOpen = false }
             if (favPickOpen) FavAppsDialog(vm, prefs, apps) { favPickOpen = false }
-            rowEdit?.let { (_, id) -> RowEditDialog(vm, id, apps) { rowEdit = null } }
+            rowEdit?.let { id -> RowEditorDialog(vm, prefs, apps, rowId = id.ifEmpty { null }) { rowEdit = null } }
+            restoreMenu?.let { MenuDialog(it) { restoreMenu = null } }
         }
         }
         }
@@ -570,6 +604,6 @@ private fun Section(title: String) {
 }
 
 @Composable
-fun Hint(text: String) {
+internal fun Hint(text: String) {
     Text(text, fontSize = 12.sp, color = Color.White.copy(alpha = 0.55f), modifier = Modifier.padding(horizontal = 28.dp, vertical = 6.dp))
 }

@@ -849,3 +849,38 @@ Aufsteigende Lichtpunkte	Punti luminosi ascendenti
 Spatial-Effekte (Spiegelung, Glanz)	Effetti Spatial (riflesso, brillio)
 Nur gewählte Reihe zeigen	Mostra solo la riga selezionata
 EEEE · d. MMMM	EEEE · d MMMM
+Öffnet sich die Seite nicht oder fehlt „Lumen Home-Taste“ dort, geht es per ADB vom PC (ADB-Debugging der Box an):\nadb connect $ip:5555\nadb -s $ip:5555 shell settings put secure enabled_accessibility_services com.lumen.tv/com.lumen.tv.OverrideService\nadb -s $ip:5555 shell settings put secure accessibility_enabled 1\nAchtung: Das ersetzt andere aktive Bedienungshilfen.\nDamit Lumen den Dienst danach (z. B. nach Updates) selbst wieder einschaltet, einmalig:\nadb -s $ip:5555 shell pm grant com.lumen.tv android.permission.WRITE_SECURE_SETTINGS	Se la pagina non si apre o “Lumen Home key” manca, usa ADB dal PC (attiva il debug ADB sul box):\nadb connect $ip:5555\nadb -s $ip:5555 shell settings put secure enabled_accessibility_services com.lumen.tv/com.lumen.tv.OverrideService\nadb -s $ip:5555 shell settings put secure accessibility_enabled 1\nAttenzione: sostituisce gli altri servizi di accessibilità attivi.\nPerché Lumen riattivi da solo il servizio (p. es. dopo gli aggiornamenti), una volta sola:\nadb -s $ip:5555 shell pm grant com.lumen.tv android.permission.WRITE_SECURE_SETTINGS
+Viele Android-TV-Boxen blenden diese Seite aus. Dann per ADB vom PC freischalten (ADB-Debugging der Box an):\nadb connect $ip:5555\nadb -s $ip:5555 shell cmd notification allow_listener com.lumen.tv/com.lumen.tv.MediaListener\nPrüfen: adb -s $ip:5555 shell settings get secure enabled_notification_listeners – dort muss com.lumen.tv auftauchen. Danach Lumen neu starten.	Molti box Android TV nascondono questa pagina. Allora abilitalo via ADB dal PC (attiva il debug ADB sul box):\nadb connect $ip:5555\nadb -s $ip:5555 shell cmd notification allow_listener com.lumen.tv/com.lumen.tv.MediaListener\nVerifica: adb -s $ip:5555 shell settings get secure enabled_notification_listeners – deve comparire com.lumen.tv. Poi riavvia Lumen.
+Wetter in der Kopfzeile	Meteo nella barra superiore
+Reihe bearbeiten	Modifica riga
+Meine Reihe	La mia riga
+Name der Reihe	Nome della riga
+Reihe anlegen	Crea riga
+Apps hinzufügen	Aggiungi app
+Bearbeiten	Modifica
+Neue Reihe anlegen …	Crea nuova riga …
+Name eingeben, Apps unten antippen zum Hinzufügen, mit ▲ ▼ die Reihenfolge festlegen.	Inserisci un nome, tocca le app qui sotto per aggiungerle, con ▲ ▼ stabilisci l'ordine.
+In dieser Reihe · Reihenfolge	In questa riga · ordine
+Noch keine Apps – unten auswählen.	Ancora nessuna app – scegline qui sotto.
+Eigene Reihen: „Neue Reihe anlegen“ → Name eingeben → Apps auswählen → mit ▲ ▼ sortieren. Bestehende Reihen änderst du mit „Bearbeiten“. Die Apps bleiben genau in deiner Reihenfolge. Mit Hoch/Runter verschiebst du ganze Reihen.	Righe personali: “Crea nuova riga” → inserisci un nome → scegli le app → ordina con ▲ ▼. Le righe esistenti si cambiano con “Modifica”. Le app restano esattamente nel tuo ordine. Con Su/Giù sposti intere righe.
+Kategorie-Leiste links	Barra delle categorie a sinistra
+In der Leiste lange OK auf eine Kategorie: Verschieben (dann hoch/runter, OK legt sie ab), Bearbeiten, Symbol wählen oder Ausblenden.	Nella barra tieni premuto OK su una categoria: Sposta (poi su/giù, OK la lascia), Modifica, Scegli simbolo o Nascondi.
+Verschieben (hoch/runter)	Sposta (su/giù)
+Bearbeiten (Name & Apps)	Modifica (nome e app)
+Symbol wählen …	Scegli simbolo …
+Symbol wählen	Scegli simbolo
+Kein Symbol	Nessun simbolo
+Neue Reihe …	Nuova riga …
+In keine Reihe	In nessuna riga
+Neue App „${na.label}“ – in welche Reihe?	Nuova app “${na.label}” – in quale riga?
+„Alle Apps“ ohne Apps aus eigenen Reihen	“Tutte le app” senza le app delle righe personali
+Neue Apps einsortieren (fragen)	Smista le nuove app (chiedi)
+Automatische Sicherung (alle 3 Tage)	Backup automatico (ogni 3 giorni)
+Jetzt sichern	Esegui backup ora
+Gesichert.	Backup eseguito.
+Sichern fehlgeschlagen.	Backup non riuscito.
+Sicherung wiederherstellen …	Ripristina backup …
+Noch keine Sicherung vorhanden.	Nessun backup ancora.
+Welche Sicherung?	Quale backup?
+Wiederhergestellt – der vorherige Stand wurde zusätzlich gesichert.	Ripristinato – anche lo stato precedente è stato salvato.
+Sicherung ungültig.	Backup non valido.

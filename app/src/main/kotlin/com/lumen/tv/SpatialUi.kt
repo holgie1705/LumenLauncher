@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -205,16 +207,29 @@ fun SpatialHeader(
     hasUpdate: Boolean,
     onRadio: () -> Unit, onSearch: () -> Unit, onTimer: () -> Unit, onQuick: () -> Unit,
     onSettings: () -> Unit, onAndroid: () -> Unit, onRestart: () -> Unit,
+    onWeather: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val now by produceState(LocalDateTime.now()) { while (true) { value = LocalDateTime.now(); delay(10_000) } }
     val is24 = prefs.is24(ctx)
     if (tabletMode) {
-        TabletHeader(now, is24, prefs, status, weather, sleepUntil, hasUpdate, onRadio, onSearch, onTimer, onQuick, onSettings, onRestart)
+        TabletHeader(now, is24, prefs, status, weather, sleepUntil, hasUpdate, onRadio, onSearch, onTimer, onQuick, onSettings, onRestart, onWeather)
         return
     }
     Row(Modifier.fillMaxWidth().padding(start = 40.dp, end = 40.dp, top = 6.dp), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          // Uhr + Datum/Wetter: mit OK öffnet sich die Wettervorhersage (bzw. die Ortswahl)
+          val wShape = RoundedCornerShape(18.dp)
+          Surface(
+            onClick = onWeather,
+            modifier = Modifier.offset(x = (-14).dp),
+            shape = ClickableSurfaceDefaults.shape(shape = wShape),
+            colors = ClickableSurfaceDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color.White.copy(alpha = 0.10f)),
+            scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+            border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(1.5.dp, Color.White.copy(alpha = 0.55f)), shape = wShape)),
+            glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(Color.Transparent, 0.dp)),
+          ) {
+           Column(Modifier.padding(horizontal = 14.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 now.format(DateTimeFormatter.ofPattern(if (is24) "HH:mm" else "h:mm")),
                 fontSize = 58.sp, fontWeight = FontWeight.W200, letterSpacing = (-2).sp, color = Color.White,
@@ -224,6 +239,8 @@ fun SpatialHeader(
             val date = now.format(DateTimeFormatter.ofPattern(t("EEEE · d. MMMM", "EEEE · MMMM d"), Lang.locale))
             val wx = if (prefs.weather > 0 && w != null) " · ${w.temp}° " + weatherText(w.code) else ""
             Text((date + wx).uppercase(Lang.locale), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 3.sp, color = Color.White.copy(alpha = 0.8f), maxLines = 1)
+           }
+          }
             val h = hero.value
             if (h != null) Row(Modifier.padding(top = 22.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(h.title, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -469,17 +486,19 @@ fun SpatialRadioTile(station: Station?, w: Dp, h: Dp, modifier: Modifier, c: Lay
 private fun TabletHeader(
     now: LocalDateTime, is24: Boolean, prefs: Prefs, status: State<StatusInfo?>, weather: State<WeatherInfo?>, sleepUntil: State<Long>,
     hasUpdate: Boolean, onRadio: () -> Unit, onSearch: () -> Unit, onTimer: () -> Unit, onQuick: () -> Unit,
-    onSettings: () -> Unit, onRestart: () -> Unit,
+    onSettings: () -> Unit, onRestart: () -> Unit, onWeather: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            now.format(DateTimeFormatter.ofPattern(if (is24) "HH:mm" else "h:mm")),
-            fontSize = 52.sp, fontWeight = FontWeight.W200, letterSpacing = (-2).sp, color = Color.White,
-        )
-        val w = weather.value
-        val date = now.format(DateTimeFormatter.ofPattern(t("EEEE · d. MMMM", "EEEE · MMMM d"), Lang.locale))
-        val wx = if (prefs.weather > 0 && w != null) " · ${w.temp}° " + weatherText(w.code) else ""
-        Text((date + wx).uppercase(Lang.locale), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp, color = Color.White.copy(alpha = 0.8f), maxLines = 1)
+        Column(Modifier.clickable { onWeather() }) {
+            Text(
+                now.format(DateTimeFormatter.ofPattern(if (is24) "HH:mm" else "h:mm")),
+                fontSize = 52.sp, fontWeight = FontWeight.W200, letterSpacing = (-2).sp, color = Color.White,
+            )
+            val w = weather.value
+            val date = now.format(DateTimeFormatter.ofPattern(t("EEEE · d. MMMM", "EEEE · MMMM d"), Lang.locale))
+            val wx = if (prefs.weather > 0 && w != null) " · ${w.temp}° " + weatherText(w.code) else ""
+            Text((date + wx).uppercase(Lang.locale), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp, color = Color.White.copy(alpha = 0.8f), maxLines = 1)
+        }
         Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (prefs.radioOn) GlassButton(LineIco.RADIO, "Radio", onClick = onRadio)
             GlassButton(LineIco.SEARCH, t("Suche", "Search"), onClick = onSearch)

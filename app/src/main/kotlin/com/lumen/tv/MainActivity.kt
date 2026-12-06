@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onResume() { super.onResume(); GoalWatch.foreground = true; OverrideService.instance?.lumenResumed() }
+    override fun onResume() { super.onResume(); GoalWatch.foreground = true; OverrideService.instance?.lumenResumed(); if (OverrideService.instance == null) A11yGuard.ensure(this) }
     override fun onPause() { GoalWatch.foreground = false; OverrideService.instance?.lumenPaused(); super.onPause() }
 
     override fun onNewIntent(intent: Intent) {

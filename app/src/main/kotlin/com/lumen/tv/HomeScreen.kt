@@ -77,7 +77,7 @@ fun HomeScreen(vm: HomeViewModel) {
     val rawPrefs by vm.prefs.collectAsStateWithLifecycle()
     // Tablet: nur Reihen oder Raster, Reihen oben (Touch hat keinen Fokus für Spatial/Frei/Seitenleiste)
     val prefs = if (tabletMode) rawPrefs.copy(
-        layout = if (rawPrefs.layout == Layout.GRID) Layout.GRID else Layout.SHELVES, rowsPos = 0,
+        layout = if (rawPrefs.layout == Layout.GRID) Layout.GRID else Layout.SHELVES, rowsPos = 0, spatialRail = false,
     ) else rawPrefs
     val wall by vm.wallpaper.collectAsStateWithLifecycle()
     val overrideOn by vm.overrideOn.collectAsStateWithLifecycle()
@@ -97,7 +97,26 @@ fun HomeScreen(vm: HomeViewModel) {
     var settingsOpen by remember { mutableStateOf(false) }
     var weatherOpen by remember { mutableStateOf(false) }
     androidx.compose.runtime.SideEffect { spatialGlobal = true;   // neues Design (Menüs, Kopfzeile, Hintergrund) bei JEDEM Layout
-        spatialFxGlobal = prefs.spatialFx; spatialOwnGlobal = prefs.spatialTiles == 1; spatialTintGlobal = prefs.spatialTint; spatialSingleGlobal = prefs.spatialSingle; spatialPosGlobal = prefs.spatialPos; spatialDotsGlobal = prefs.spatialDots }
+        spatialFxGlobal = prefs.spatialFx; spatialOwnGlobal = prefs.spatialTiles == 1; spatialTintGlobal = prefs.spatialTint; spatialSingleGlobal = prefs.spatialSingle; spatialPosGlobal = prefs.spatialPos; spatialRailGlobal = prefs.spatialRail; spatialDotsGlobal = prefs.spatialDots
+        spatialRowIconsGlobal = prefs.rows.associate { it.id to it.icon } }
+    // Kategorie-Leiste: lange OK → Menü der Reihe (Verschieben, Bearbeiten, Symbol, Ausblenden)
+    var railEdit by remember { mutableStateOf<String?>(null) }
+    val prefsNow by rememberUpdatedState(prefs)
+    androidx.compose.runtime.SideEffect {
+        spatialRowMenuGlobal = { id ->
+            val r = prefsNow.rows.firstOrNull { it.id == id }
+            if (r != null) menu = MenuSpec((r.icon.takeIf { it.isNotEmpty() }?.plus(" ") ?: "") + r.shownTitle(), buildList {
+                add(MenuItemSpec(t("Verschieben (hoch/runter)", "Move (up/down)")) { menu = null; spatialMoveRowGlobal = id })
+                if (r.kind == RowKind.CUSTOM) add(MenuItemSpec(t("Bearbeiten (Name & Apps)", "Edit (name & apps)")) { menu = null; railEdit = id })
+                add(MenuItemSpec(t("Symbol wählen …", "Choose icon …")) {
+                    menu = MenuSpec(t("Symbol wählen", "Choose icon"),
+                        listOf(MenuItemSpec(t("Kein Symbol", "No icon")) { vm.setRowIcon(id, ""); menu = null }) +
+                            ROW_ICONS.map { e -> MenuItemSpec(e) { vm.setRowIcon(id, e); menu = null } })
+                })
+                add(MenuItemSpec(t("Ausblenden", "Hide")) { menu = null; vm.toggleRow(id) })
+            })
+        }
+    }
     // Spatial beim ersten Start einmal einschalten (lässt sich unter Aussehen → Layout zurückstellen)
     LaunchedEffect(prefs.spatialTried) { if (!prefs.spatialTried) vm.update { it.copy(layout = Layout.SPATIAL, spatialTried = true) } }
     androidx.compose.runtime.SideEffect { iconPackGlobal = prefs.iconPack; focusStyleGlobal = prefs.focusStyle; menuThemeGlobal = prefs.menuTheme; tileAlphaGlobal = listOf(1f, 0.75f, 0.5f, 0.3f)[prefs.tileGlass.coerceIn(0, 3)] }
@@ -315,6 +334,7 @@ fun HomeScreen(vm: HomeViewModel) {
                     onRadio = { radioOpen = true }, onSearch = { vm.assist() }, onTimer = { menu = timerMenu() },
                     onQuick = { quickOpen = true }, onSettings = { vm.requirePinIfLocked { settingsOpen = true } },
                     onAndroid = { openAndroidSettings(homeCtx) },
+                    onWeather = { if (hasPlace) weatherOpen = true else placeOpen = true },
                     onRestart = { menu = MenuSpec(t("Gerät neu starten?", "Restart device?"), listOf(
                         MenuItemSpec(t("Ja, neu starten", "Yes, restart")) { closeMenu(); DeviceRestart.run(homeCtx) },
                         MenuItemSpec(t("Abbrechen", "Cancel")) { closeMenu() },
@@ -339,6 +359,22 @@ fun HomeScreen(vm: HomeViewModel) {
 
         if (idle) { if (prefs.idleStyle == 2) NetScreensaver(wall, weather.value, prefs.weatherName, prefs.is24(homeCtx)) else IdleScreen(wall, prefs.idleStyle, prefs.is24(homeCtx)) }
         menu?.let { MenuDialog(it) { menu = null } }
+        railEdit?.let { id -> RowEditorDialog(vm, prefs, appList, rowId = id) { railEdit = null } }
+        // Neu installierte App: einmal fragen, in welche Reihe sie soll
+        val newApps by vm.newApps.collectAsStateWithLifecycle()
+        var newRowFor by remember { mutableStateOf<String?>(null) }
+        val na = newApps.firstOrNull()
+        if (na != null && !idle && !settingsOpen && menu == null && railEdit == null && newRowFor == null) {
+            val spec = remember(na.pkg, prefs.rows) {
+                MenuSpec(t("Neue App „${na.label}“ – in welche Reihe?", "New app “${na.label}” – which row?"),
+                    prefs.rows.filter { it.kind == RowKind.CUSTOM }.map { r ->
+                        MenuItemSpec((r.icon.takeIf { it.isNotEmpty() }?.plus(" ") ?: "") + r.shownTitle()) { vm.addToRow(r.id, na.pkg); vm.markKnown(na.pkg) }
+                    } + MenuItemSpec("＋ " + t("Neue Reihe …", "New row …")) { newRowFor = na.pkg; vm.markKnown(na.pkg) } +
+                        MenuItemSpec(t("In keine Reihe", "No row")) { vm.markKnown(na.pkg) })
+            }
+            MenuDialog(spec) { vm.markKnown(na.pkg) }
+        }
+        newRowFor?.let { pkg -> RowEditorDialog(vm, prefs, appList, rowId = null, initialPkgs = listOf(pkg)) { newRowFor = null } }
         if (settingsOpen) SettingsDialog(vm, rawPrefs, overrideOn, pst, appList, inputList) { settingsOpen = false }
         if (!idle) {
             val (al, pad) = when (prefs.npPos) {

@@ -78,6 +78,7 @@ fun keyName(code: Int) = shortcutKeys().firstOrNull { it.first == code }?.second
 data class RowCfg(
     val id: String, val kind: RowKind, val title: String,
     val visible: Boolean = true, val pkgs: List<String> = emptyList(),
+    val icon: String = "",        // Symbol (Emoji) vor dem Namen in der Kategorie-Leiste
 )
 
 val DEFAULT_ROWS = listOf(
@@ -194,6 +195,11 @@ data class Prefs(
     val dotDuration: Int = 2,    // Sekunden sichtbar
     val dotPos: Int = 0,         // 0 oben rechts, 1 oben links, 2 unten links, 3 unten rechts
     val dotAuto: Boolean = true, // nach dem Booten automatisch starten
+    val autoBackup: Boolean = true,    // alle 3 Tage automatisch eine Sicherung der Einstellungen anlegen (die letzten 5 bleiben)
+    val allNoDup: Boolean = false,     // „Alle Apps“ zeigt nur Apps, die in keiner eigenen Reihe stecken
+    val askNewApps: Boolean = true,    // neu installierte Apps einmal fragen: in welche Reihe?
+    val knownPkgs: List<String> = emptyList(),  // bekannte Apps (für die Frage bei neuen Apps)
+    val spatialRail: Boolean = false,  // Spatial: Kategorie-Leiste links (alle Reihen sichtbar, wie Projectivy)
     val spatialPos: Int = 2,           // Spatial: Lage der gewählten Reihe – 0 = oben, 1 = Mitte, 2 = unten
     val spatialSingle: Boolean = true, // Spatial: nur die gewählte Reihe zeigen (tiefer im Bild), andere erst beim Wechseln
     val spatialTint: Boolean = false,  // Spatial: Hintergrund färbt sich in der Farbe der gewählten App
@@ -233,7 +239,7 @@ fun Prefs.toJson(): JSONObject = JSONObject().apply {
     })
     put("heroMode", heroMode); put("tempF", tempF); put("barPos", barPos); put("menuFont", menuFont); put("menuSize", menuSize); put("lang", lang); put("langPicked", langPicked); put("dotOn", dotOn); put("dotSize", dotSize); put("dotInt", dotInterval)
     put("dotDur", dotDuration); put("dotPos", dotPos); put("dotAuto", dotAuto)
-    put("spatialFx", spatialFx); put("spatialTiles", spatialTiles); put("spatialTint", spatialTint); put("spatialSingle", spatialSingle); put("spatialPos", spatialPos); put("spatialDots", spatialDots); put("spatialTried", spatialTried)
+    put("spatialFx", spatialFx); put("spatialTiles", spatialTiles); put("spatialTint", spatialTint); put("spatialSingle", spatialSingle); put("spatialPos", spatialPos); put("spatialRail", spatialRail); put("allNoDup", allNoDup); put("autoBackup", autoBackup); put("askNewApps", askNewApps); put("knownPkgs", JSONArray(knownPkgs)); put("spatialDots", spatialDots); put("spatialTried", spatialTried)
     put("homeDouble", homeDouble); put("volOsd", volOsd); put("volNight", volNight); put("volNightMax", volNightMax); put("volNightFrom", volNightFrom); put("volNightTo", volNightTo)
     put("hidden", JSONArray(hidden.toList()))
     put("boostExclude", JSONArray(boostExclude.toList())); put("quickItems", JSONArray(quickItems))
@@ -242,7 +248,7 @@ fun Prefs.toJson(): JSONObject = JSONObject().apply {
         rows.forEach { r ->
             put(JSONObject().apply {
                 put("id", r.id); put("kind", r.kind.name); put("title", r.title)
-                put("vis", r.visible); put("pkgs", JSONArray(r.pkgs))
+                put("vis", r.visible); put("pkgs", JSONArray(r.pkgs)); put("icon", r.icon)
             })
         }
     })
@@ -265,7 +271,7 @@ fun prefsFromJson(o: JSONObject): Prefs {
                 val r = arr.getJSONObject(i)
                 RowCfg(
                     r.getString("id"), RowKind.valueOf(r.getString("kind")), r.getString("title"),
-                    r.optBoolean("vis", true), strs(r.optJSONArray("pkgs")),
+                    r.optBoolean("vis", true), strs(r.optJSONArray("pkgs")), r.optString("icon", ""),
                 )
             }.getOrNull()
         }
@@ -371,6 +377,11 @@ fun prefsFromJson(o: JSONObject): Prefs {
         spatialTint = o.optBoolean("spatialTint", d.spatialTint),
         spatialSingle = o.optBoolean("spatialSingle", d.spatialSingle),
         spatialPos = o.optInt("spatialPos", d.spatialPos).coerceIn(0, 2),
+        spatialRail = o.optBoolean("spatialRail", d.spatialRail),
+        allNoDup = o.optBoolean("allNoDup", d.allNoDup),
+        autoBackup = o.optBoolean("autoBackup", d.autoBackup),
+        askNewApps = o.optBoolean("askNewApps", d.askNewApps),
+        knownPkgs = strs(o.optJSONArray("knownPkgs")),
         spatialDots = o.optBoolean("spatialDots", d.spatialDots),
         spatialTried = o.optBoolean("spatialTried", d.spatialTried),
         homeDouble = o.optBoolean("homeDouble", d.homeDouble),
