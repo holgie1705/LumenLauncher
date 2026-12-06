@@ -290,6 +290,15 @@ class HomeViewModel(private val app: Application) : AndroidViewModel(app) {
         val row = RowCfg("c_${System.currentTimeMillis()}", RowKind.CUSTOM, title, true, listOf(pkg))
         p.copy(rows = p.rows.toMutableList().apply { add(at, row) })
     }
+    /** Eigene Reihe anlegen (id = null) oder ändern: Name und Apps in der gewählten Reihenfolge. */
+    fun saveRow(id: String?, title: String, pkgs: List<String>) = store.update { p ->
+        if (id != null && p.rows.any { it.id == id }) p.copy(rows = p.rows.map { if (it.id == id) it.copy(title = title, pkgs = pkgs) else it })
+        else {
+            val at = p.rows.indexOfFirst { it.kind == RowKind.ALL }.let { if (it < 0) p.rows.size else it }
+            val row = RowCfg("c_${System.currentTimeMillis()}", RowKind.CUSTOM, title, true, pkgs)
+            p.copy(rows = p.rows.toMutableList().apply { add(at, row) })
+        }
+    }
     fun moveApp(rowId: String, pkg: String, d: Int) = store.update { p ->
         p.copy(rows = p.rows.map { r ->
             val i = r.pkgs.indexOf(pkg)

@@ -175,6 +175,7 @@ fun SettingsDialog(
     var sendOpen by remember { mutableStateOf(false) }
     var receiveOpen by remember { mutableStateOf(false) }
     var favPickOpen by remember { mutableStateOf(false) }
+    var rowEdit by remember { mutableStateOf<Pair<Boolean, String?>?>(null) }   // (offen, Reihen-ID oder null = neu)
     var wizardOpen by remember { mutableStateOf(false) }
     var page by remember { mutableStateOf<String?>(null) }
     val first = remember { FocusRequester() }
@@ -397,11 +398,13 @@ fun SettingsDialog(
                                 SettingLine(r.shownTitle(), onOff(r.visible), Modifier.weight(1f)) { vm.toggleRow(r.id) }
                                 Pill(t("Hoch", "Up")) { vm.moveRow(r.id, -1) }
                                 Pill(t("Runter", "Down")) { vm.moveRow(r.id, 1) }
+                                if (r.kind == RowKind.CUSTOM) Pill(t("Bearbeiten", "Edit")) { rowEdit = true to r.id }
                                 if (r.kind == RowKind.CUSTOM && r.id != "favs") Pill(t("Löschen", "Delete")) { vm.deleteRow(r.id) }
                             }
                         }
+                        item { SettingLine(t("+ Neue Reihe anlegen …", "+ Create new row …"), "") { rowEdit = true to null } }
                         item { SettingLine(t("Favoriten-Apps wählen …", "Choose favorite apps …"), "") { favPickOpen = true } }
-                        item { Hint(t("Favoriten-Apps wählst du oben direkt aus der Liste – oder per langem Druck auf eine App auf dem Startbildschirm. Eigene Reihen legst du per langem Druck auf eine App an.", "Pick favorite apps from the list above – or long-press an app on the home screen. Create your own rows by long-pressing an app.")) }
+                        item { Hint(t("Favoriten-Apps wählst du oben direkt aus der Liste – oder per langem Druck auf eine App auf dem Startbildschirm. Eigene Reihen: „Neue Reihe anlegen“ → Name eingeben → Apps auswählen → mit ▲▼ sortieren. Bestehende eigene Reihen änderst du mit „Bearbeiten“. Mit Hoch/Runter verschiebst du ganze Reihen.", "Pick favorite apps from the list above – or long-press an app on the home screen. Own rows: “Create new row” → enter a name → pick apps → sort with ▲▼. Change existing own rows with “Edit”. Use Up/Down to move whole rows.")) }
                         item {
                             val granted = androidx.core.content.ContextCompat.checkSelfPermission(ctx, "android.permission.READ_TV_LISTINGS") == android.content.pm.PackageManager.PERMISSION_GRANTED
                             SettingLine(t("Weiter ansehen: Zugriff erlauben", "Continue watching: allow access"), if (granted) t("erteilt", "granted") else t("anfragen", "request")) {
@@ -552,6 +555,7 @@ fun SettingsDialog(
             if (sendOpen) SendSettingsDialog(vm) { sendOpen = false }
             if (receiveOpen) ReceiveSettingsDialog(vm) { receiveOpen = false }
             if (favPickOpen) FavAppsDialog(vm, prefs, apps) { favPickOpen = false }
+            rowEdit?.let { (_, id) -> RowEditDialog(vm, id, apps) { rowEdit = null } }
         }
         }
         }
@@ -566,6 +570,6 @@ private fun Section(title: String) {
 }
 
 @Composable
-private fun Hint(text: String) {
+fun Hint(text: String) {
     Text(text, fontSize = 12.sp, color = Color.White.copy(alpha = 0.55f), modifier = Modifier.padding(horizontal = 28.dp, vertical = 6.dp))
 }

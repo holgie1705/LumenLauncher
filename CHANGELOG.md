@@ -1,5 +1,8 @@
 # Lumen Launcher – Changelog (Deutsch)
 
+## Neu in 2.11 – Eigene Reihen wieder da
+- Einstellungen → Reihen: „+ Neue Reihe anlegen …“ (Name eingeben → Apps auswählen → mit ▲▼ sortieren → Speichern) und „Bearbeiten“ für eigene Reihen. Funktioniert per Fernbedienung und per Touch.
+
 ## Neu in 2.10 – Tablet: Touch funktioniert
 - Im Tablet-Modus reagieren jetzt alle Knöpfe, Kacheln, Menüs und die Sprachauswahl auf Tippen (langes Tippen = Menü). Vorher ging nur die Fernbedienung.
 
